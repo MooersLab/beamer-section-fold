@@ -736,35 +736,36 @@ You should have received a copy of the GNU General Public License along with thi
 - **Repository**: https://github.com/MooersLab/beamer-section-fold
 - **Issues**: https://github.com/MooersLab/beamer-section-fold/issues
 
-## Changelog
+## Update history
 
-### Version 2.0.1 (2026-12-19)
-- **Fixed**: Fold indicators `[...]` and `[...subsection]` now appear at the end of folded headlines
-- **Fixed**: Toggle acts on the section or subsection that holds point, and empty sections can be unfolded
-- **Fixed**: Blank lines before headlines, a headline on the last line, and titles with braces are handled
-- **Changed**: Requires Emacs 27.1 or later
-- **New**: Headlines with an optional short title, such as `\section[Short]{Long}`, are recognized
-- **Fixed**: A fold opened by isearch no longer leaves its indicator behind
-- **Enhanced**: Test suite expanded to 87 tests
+| Version | Date | Type | Change |
+|:--------|:-----|:-----|:-------|
+| 2.0.1 | 2026-12-19 | Fixed | Fold indicators `[...]` and `[...subsection]` now appear at the end of folded headlines |
+| 2.0.1 | 2026-12-19 | Fixed | Toggle acts on the section or subsection that holds point, and empty sections can be unfolded |
+| 2.0.1 | 2026-12-19 | Fixed | Blank lines before headlines, a headline on the last line, and titles with braces are handled |
+| 2.0.1 | 2026-12-19 | Fixed | A fold opened by isearch no longer leaves its indicator behind |
+| 2.0.1 | 2026-12-19 | New | Headlines with an optional short title, such as `\section[Short]{Long}`, are recognized |
+| 2.0.1 | 2026-12-19 | New | Screenshots and animated GIFs added to the README |
+| 2.0.1 | 2026-12-19 | Changed | Requires Emacs 27.1 or later |
+| 2.0.1 | 2026-12-19 | Changed | Contact address is now blaine-mooers@ou.edu |
+| 2.0.1 | 2026-12-19 | Enhanced | Test suite expanded to 87 tests |
+| 2.0 | 2024-12-21 | New | Subsection folding support with independent commands |
+| 2.0 | 2024-12-21 | New | Hierarchical folding behavior (section folds include subsections) |
+| 2.0 | 2024-12-21 | New | Separate visual indicators for sections `[...]` and subsections `[...subsection]` |
+| 2.0 | 2024-12-21 | New | Subsection navigation commands (`C-c s s n`, `C-c s s p`) |
+| 2.0 | 2024-12-21 | New | Subsection-specific fold/unfold commands |
+| 2.0 | 2024-12-21 | New | `beamer-subsection-fold-face` for customizing subsection appearance |
+| 2.0 | 2024-12-21 | Enhanced | Toggle function now intelligently detects section vs subsection |
+| 2.0 | 2024-12-21 | Enhanced | Test suite expanded to 60+ tests with hierarchical folding coverage |
+| 1.0 | 2024-12-20 | New | Initial release |
+| 1.0 | 2024-12-20 | New | Section-based folding for beamer presentations |
+| 1.0 | 2024-12-20 | New | Toggle, fold all, and unfold all functionality |
+| 1.0 | 2024-12-20 | New | Navigation between sections |
+| 1.0 | 2024-12-20 | New | Comprehensive test suite (40+ tests) |
+| 1.0 | 2024-12-20 | New | Full documentation in Info format |
+| 1.0 | 2024-12-20 | New | Isearch integration |
 
-### Version 2.0 (2024-12-21)
-- **New**: Subsection folding support with independent commands
-- **New**: Hierarchical folding behavior (section folds include subsections)
-- **New**: Separate visual indicators for sections `[...]` and subsections `[...subsection]`
-- **New**: Subsection navigation commands (`C-c s s n`, `C-c s s p`)
-- **New**: Subsection-specific fold/unfold commands
-- **New**: `beamer-subsection-fold-face` for customizing subsection appearance
-- **Enhanced**: Toggle function now intelligently detects section vs subsection
-- **Enhanced**: Test suite expanded to 60+ tests with hierarchical folding coverage
-
-### Version 1.0 (2024-12-20)
-- Initial release
-- Section-based folding for beamer presentations
-- Toggle, fold all, and unfold all functionality
-- Navigation between sections
-- Comprehensive test suite (40+ tests)
-- Full documentation in Info format
-- Isearch integration
+See [CHANGELOG.md](CHANGELOG.md) for the full details of each release.
 
 ---
 
