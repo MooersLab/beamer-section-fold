@@ -3,7 +3,10 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![MELPA](https://melpa.org/packages/beamer-section-fold-badge.svg)](https://melpa.org/#/beamer-section-fold)
 
-An Emacs minor mode for folding beamer presentations by section and subsection, making it easier to navigate and edit large LaTeX beamer documents.
+An Emacs minor mode for folding beamer presentations by section and subsection, making it easier to navigate and edit large LaTeX beamer documents. 
+You may also be interested in navigating your beamer slide show using a pulldown menu for your slideshow generated with the [latex-index-pulldown](https://github.com/MooersLab/latex-index-pulldown-el) package.
+
+
 
 ## Features
 
