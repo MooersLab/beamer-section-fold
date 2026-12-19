@@ -1,0 +1,728 @@
+# Beamer Section Fold
+
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![MELPA](https://melpa.org/packages/beamer-section-fold-badge.svg)](https://melpa.org/#/beamer-section-fold)
+
+An Emacs minor mode for folding beamer presentations by section and subsection, making it easier to navigate and edit large LaTeX beamer documents.
+
+## Features
+
+- **Section-based folding**: Fold all content between `\section{}` commands
+- **Subsection-based folding**: Fold content between `\subsection{}` commands independently
+- **Short titles**: Headlines with an optional short title, such as `\section[Short]{Long}`, are recognized
+- **Hierarchical structure**: Folding a section hides all subsections within it
+- **Visual indicators**: Clearly marked folded sections `[...]` and subsections `[...subsection]`
+- **Easy navigation**: Jump between sections and subsections quickly
+- **Toggle functionality**: Fold/unfold individual sections, subsections, or all at once
+- **Isearch integration**: Searching automatically reveals folded content
+- **Clean interface**: Minimal visual clutter with intuitive commands
+
+## Table of Contents
+
+- [Demo](#demo)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Usage](#usage)
+- [Commands and Keybindings](#commands-and-keybindings)
+- [Configuration](#configuration)
+- [Documentation](#documentation)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Demo
+
+Before folding:
+```latex
+\documentclass{beamer}
+
+\section{Introduction}
+\begin{frame}
+\frametitle{Welcome}
+A lot of content here...
+\end{frame}
+
+\subsection{Background}
+\begin{frame}
+\frametitle{Context}
+Background content...
+\end{frame}
+
+\subsection{Motivation}
+\begin{frame}
+\frametitle{Why}
+Motivation content...
+\end{frame}
+
+\section{Methods}
+\begin{frame}
+\frametitle{Our Approach}
+More content...
+\end{frame}
+
+\section{Results}
+\begin{frame}
+\frametitle{Findings}
+Even more content...
+\end{frame}
+```
+
+After pressing `C-c s f` (fold all sections):
+```latex
+\documentclass{beamer}
+
+\section{Introduction} [...]
+
+\section{Methods} [...]
+
+\section{Results} [...]
+```
+
+After unfolding sections and pressing `C-c s s f` (fold all subsections):
+```latex
+\documentclass{beamer}
+
+\section{Introduction}
+\begin{frame}
+\frametitle{Welcome}
+A lot of content here...
+\end{frame}
+
+\subsection{Background} [...subsection]
+
+\subsection{Motivation} [...subsection]
+
+\section{Methods}
+\begin{frame}
+\frametitle{Our Approach}
+More content...
+\end{frame}
+
+\section{Results}
+\begin{frame}
+\frametitle{Findings}
+Even more content...
+\end{frame}
+```
+
+## Installation
+
+### Prerequisites
+
+- Emacs 27.1 or later
+- LaTeX mode (built-in `latex-mode` or AUCTeX's `LaTeX-mode`)
+
+### Method 1: Manual Installation
+
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/MooersLab/beamer-section-fold.git
+   cd beamer-section-fold
+   ```
+
+2. Add to your Emacs configuration (`~/.emacs.d/init.el` or `~/.emacs`):
+   ```elisp
+   ;; Add the directory to load-path
+   (add-to-list 'load-path "/path/to/beamer-section-fold")
+   
+   ;; Load the package
+   (require 'beamer-section-fold)
+   
+   ;; Automatically enable for beamer documents
+   (add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
+   (add-hook 'latex-mode-hook 'beamer-section-fold-setup)
+   ```
+
+3. Restart Emacs or evaluate the configuration.
+
+### Method 2: Using `use-package`
+
+```elisp
+(use-package beamer-section-fold
+  :load-path "/path/to/beamer-section-fold"
+  :hook ((LaTeX-mode . beamer-section-fold-setup)
+         (latex-mode . beamer-section-fold-setup)))
+```
+
+### Method 3: Using `straight.el`
+
+```elisp
+(use-package beamer-section-fold
+  :straight (beamer-section-fold
+             :type git
+             :host github
+             :repo "MooersLab/beamer-section-fold")
+  :hook ((LaTeX-mode . beamer-section-fold-setup)
+         (latex-mode . beamer-section-fold-setup)))
+```
+
+### Method 4: From MELPA (when available)
+
+```elisp
+(use-package beamer-section-fold
+  :ensure t
+  :hook ((LaTeX-mode . beamer-section-fold-setup)
+         (latex-mode . beamer-section-fold-setup)))
+```
+
+## Quick Start
+
+1. Open a beamer presentation file in Emacs
+2. The mode activates automatically (look for ` BmrFold` in the mode line)
+3. Press `C-c s f` to fold all sections
+4. Press `C-c s t` to toggle a section or subsection at point
+5. Press `C-c s u` to unfold all sections
+6. Press `C-c s s f` to fold all subsections (independently of sections)
+
+## Usage
+
+### Tutorial: Basic Workflow
+
+#### Step 1: Create a Sample Beamer Document
+
+Create a file `presentation.tex`:
+
+```latex
+\documentclass{beamer}
+\title{My Presentation}
+\author{Your Name}
+
+\begin{document}
+
+\section{Introduction}
+\begin{frame}
+\frametitle{Welcome}
+This is the introduction.
+\end{frame}
+
+\note{
+Remember to welcome the audience.
+}
+
+\subsection{Background}
+\begin{frame}
+\frametitle{Previous Work}
+Discussion of related research.
+\end{frame}
+
+\subsection{Motivation}
+\begin{frame}
+\frametitle{Why This Matters}
+Our motivation.
+\end{frame}
+
+\section{Methods}
+\begin{frame}
+\frametitle{Our Approach}
+Description of methodology.
+\end{frame}
+
+\subsection{Data Collection}
+\begin{frame}
+\frametitle{Gathering Data}
+Data collection methods.
+\end{frame}
+
+\subsection{Analysis}
+\begin{frame}
+\frametitle{Analytical Approach}
+Analysis techniques.
+\end{frame}
+
+\section{Results}
+\begin{frame}
+\frametitle{Findings}
+Our main results.
+\end{frame}
+
+\section{Conclusion}
+\begin{frame}
+\frametitle{Summary}
+Wrapping up.
+\end{frame}
+
+\end{document}
+```
+
+#### Step 2: Open the File
+
+```
+C-x C-f presentation.tex RET
+```
+
+The mode should activate automatically. Check for ` BmrFold` in the mode line.
+
+#### Step 3: Fold All Sections
+
+Press `C-c s f` (or `M-x beamer-section-fold-all`)
+
+You should now see only the section headlines with `[...]` indicators.
+
+#### Step 4: Navigate Between Sections
+
+- Press `C-c s n` to move to the next section
+- Press `C-c s p` to move to the previous section
+
+#### Step 5: Toggle a Single Section
+
+Move your cursor to a section headline (for example, "Methods") and press `C-c s t`.
+
+The Methods section will unfold while others remain folded.
+
+Press `C-c s t` again to re-fold it.
+
+#### Step 6: Working with Subsections
+
+1. Unfold all sections first with `C-c s u`
+2. Fold all subsections with `C-c s s f`
+3. Navigate between subsections with `C-c s s n` and `C-c s s p`
+4. Toggle individual subsections with `C-c s s t`
+
+### Tutorial: Hierarchical Folding Workflow
+
+For large presentations with many sections and subsections:
+
+1. **Overview mode**: Press `C-c s f` to fold all sections and see the document outline
+2. **Focus on a section**: Navigate to a section with `C-c s n`/`C-c s p` and toggle it with `C-c s t`
+3. **Focus on subsections**: Within an unfolded section, fold subsections with `C-c s s f`
+4. **Work on specific subsection**: Toggle individual subsections with `C-c s s t`
+5. **Return to overview**: Re-fold the section with `C-c s t`
+
+### Integration with Other Tools
+
+Beamer Section Fold works well with:
+
+- **AUCTeX**: Full compatibility with AUCTeX's LaTeX mode
+- **Company/Auto-complete**: Completion works in folded sections
+- **Flycheck/Flymake**: Syntax checking works across folds
+- **LaTeX-Preview**: Preview math/images in folded sections
+
+## Commands and Keybindings
+
+### Section Commands
+
+| Keybinding | Command | Description |
+|------------|---------|-------------|
+| `C-c s f` | `beamer-section-fold-all` | Fold all sections |
+| `C-c s u` | `beamer-section-fold-unfold-all` | Unfold all sections |
+| `C-c s t` | `beamer-section-fold-toggle-at-point` | Toggle fold at point (section or subsection) |
+| `C-c s n` | `beamer-section-fold-next-section` | Go to next section |
+| `C-c s p` | `beamer-section-fold-previous-section` | Go to previous section |
+
+### Subsection Commands
+
+| Keybinding | Command | Description |
+|------------|---------|-------------|
+| `C-c s s f` | `beamer-section-fold-subsection-fold-all` | Fold all subsections |
+| `C-c s s u` | `beamer-section-fold-subsection-unfold-all` | Unfold all subsections |
+| `C-c s s t` | `beamer-section-fold-toggle-at-point` | Toggle fold at point |
+| `C-c s s n` | `beamer-section-fold-next-subsection` | Go to next subsection |
+| `C-c s s p` | `beamer-section-fold-previous-subsection` | Go to previous subsection |
+
+All commands can also be called interactively:
+```
+M-x beamer-section-fold-all
+M-x beamer-section-fold-subsection-fold-all
+M-x beamer-section-fold-toggle-at-point
+```
+
+## Configuration
+
+### Custom Keybindings
+
+Change the default keybindings:
+
+```elisp
+(with-eval-after-load 'beamer-section-fold
+  ;; Use C-c f instead of C-c s f
+  (define-key beamer-section-fold-mode-map (kbd "C-c f") 
+    'beamer-section-fold-all)
+  
+  ;; Use C-c u instead of C-c s u
+  (define-key beamer-section-fold-mode-map (kbd "C-c u") 
+    'beamer-section-fold-unfold-all)
+  
+  ;; Use TAB for toggle
+  (define-key beamer-section-fold-mode-map (kbd "TAB") 
+    'beamer-section-fold-toggle-at-point))
+```
+
+### Customizing Fold Appearance
+
+Customize the faces for different fold types:
+
+```elisp
+;; Section fold indicator
+(custom-set-faces
+ '(beamer-section-fold-face ((t (:background "light blue" :extend t)))))
+
+;; Subsection fold indicator
+(custom-set-faces
+ '(beamer-subsection-fold-face ((t (:background "light gray" :extend t)))))
+```
+
+### Manual Activation
+
+If you prefer to activate the mode manually instead of automatically:
+
+```elisp
+;; Do not add to hooks
+;; (add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
+
+;; Instead, activate manually when needed:
+;; M-x beamer-section-fold-mode
+```
+
+### Enable for All LaTeX Files
+
+To enable for all LaTeX files (not just beamer):
+
+```elisp
+(add-hook 'LaTeX-mode-hook 'beamer-section-fold-mode)
+(add-hook 'latex-mode-hook 'beamer-section-fold-mode)
+```
+
+## Documentation
+
+### Installing the INFO Manual
+
+The package includes comprehensive documentation in GNU Info format.
+
+#### Method 1: System-Wide Installation (requires sudo)
+
+```bash
+cd /path/to/beamer-section-fold
+make info
+sudo make install
+```
+
+Access the manual in Emacs:
+```
+C-h i m Beamer Section Fold RET
+```
+
+#### Method 2: User Installation (recommended)
+
+```bash
+cd /path/to/beamer-section-fold
+make info
+make install-user
+```
+
+Add to your Emacs configuration:
+```elisp
+(add-to-list 'Info-directory-list 
+             (expand-file-name "~/.local/share/info"))
+```
+
+Restart Emacs and access the manual:
+```
+C-h i m Beamer Section Fold RET
+```
+
+#### Method 3: Temporary Access
+
+Build the Info file and open it directly:
+
+```bash
+cd /path/to/beamer-section-fold
+make info
+```
+
+In Emacs:
+```
+C-u C-h i /path/to/beamer-section-fold/beamer-section-fold.info RET
+```
+
+### Viewing Documentation
+
+Once installed, access the manual with:
+
+- `C-h i` then select "Beamer Section Fold"
+- Or directly: `C-h i m Beamer Section Fold RET`
+
+Navigate the manual:
+- `SPC` - Next page
+- `DEL` - Previous page
+- `n` - Next node
+- `p` - Previous node
+- `u` - Up to parent node
+- `q` - Quit Info
+- `s` - Search
+- `i` - Index lookup
+
+## Testing
+
+### Running the Test Suite
+
+The package includes a comprehensive test suite with over 85 tests.
+
+#### Interactive Testing
+
+1. Load the test file:
+   ```elisp
+   (load-file "/path/to/beamer-section-fold-test.el")
+   ```
+
+2. Run all tests:
+   ```elisp
+   M-x beamer-section-fold-test-run-all
+   ```
+
+   Or manually:
+   ```elisp
+   (ert-run-tests-interactively "^beamer-section-fold-test-")
+   ```
+
+#### Command-Line Testing
+
+```bash
+cd /path/to/beamer-section-fold
+make test
+```
+
+Or manually:
+```bash
+emacs -batch -l ert \
+      -l beamer-section-fold.el \
+      -l beamer-section-fold-test.el \
+      -f ert-run-tests-batch-and-exit
+```
+
+#### Running Specific Tests
+
+```elisp
+;; Run a single test
+(ert-run-tests-interactively 
+  'beamer-section-fold-test-toggle-fold-on-section-line)
+
+;; Run tests matching a pattern
+(ert-run-tests-interactively "toggle")
+(ert-run-tests-interactively "subsection")
+```
+
+### Test Coverage
+
+The test suite covers:
+
+- ✅ Finding section bounds
+- ✅ Finding subsection bounds
+- ✅ Creating and managing folds
+- ✅ Folding and unfolding operations
+- ✅ Toggle functionality (sections and subsections)
+- ✅ Navigation commands (sections and subsections)
+- ✅ Hierarchical folding behavior
+- ✅ Mode activation/deactivation
+- ✅ Edge cases (empty sections, special characters, etc.)
+- ✅ Integration scenarios
+- ✅ Performance with large documents
+
+### Continuous Integration
+
+The test suite can be integrated into CI/CD pipelines:
+
+```yaml
+# Example GitHub Actions workflow
+name: Tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - uses: purcell/setup-emacs@master
+        with:
+          version: 28.2
+      - run: make test
+```
+
+## Troubleshooting
+
+### Mode Not Activating
+
+**Problem**: The mode does not activate when opening a beamer file.
+
+**Solutions**:
+1. Check for ` BmrFold` in the mode line
+2. Verify your init file has the hook:
+   ```elisp
+   (add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
+   ```
+3. Check your document has `\documentclass{beamer}`
+4. Manually enable: `M-x beamer-section-fold-mode`
+
+### Folding Not Working
+
+**Problem**: Pressing `C-c s f` does nothing.
+
+**Solutions**:
+1. Verify the mode is enabled (check mode line)
+2. Run diagnostic:
+   ```elisp
+   (defun beamer-fold-debug ()
+     (interactive)
+     (message "Mode: %s | Overlays: %d | Sections found: %d | Subsections found: %d"
+              beamer-section-fold-mode
+              (length beamer-section-fold-overlays)
+              (let ((count 0))
+                (save-excursion
+                  (goto-char (point-min))
+                  (while (re-search-forward "^[[:space:]]*\\\\section{" nil t)
+                    (setq count (1+ count)))
+                  count))
+              (let ((count 0))
+                (save-excursion
+                  (goto-char (point-min))
+                  (while (re-search-forward "^[[:space:]]*\\\\subsection{" nil t)
+                    (setq count (1+ count)))
+                  count))))
+   ```
+3. If mode is nil, enable it: `M-x beamer-section-fold-mode`
+
+### Toggle Not Working
+
+**Problem**: `C-c s t` does not work on section or subsection headlines.
+
+**Solutions**:
+1. Ensure you have the latest version (2.0.1) of the package
+2. The fixes for toggling are included in version 2.0.1
+3. Try positioning cursor at different points on the section/subsection line
+
+### Subsections Not Folding Independently
+
+**Problem**: Folding a subsection folds the entire section.
+
+**Solutions**:
+1. Ensure you are using subsection-specific commands: `C-c s s f`
+2. The generic toggle `C-c s t` detects whether you are on a section or subsection line
+3. Section folds inherently include all subsection content
+
+### Sections Not Found
+
+**Problem**: No sections are being detected.
+
+**Solutions**:
+1. Verify sections use a standard format: `\section{Title}` or `\section[Short]{Title}`
+2. Note that starred sections (`\section*{}`) are not folded
+3. Check for unusual whitespace
+
+### Conflicts with Other Modes
+
+**Problem**: Beamer Section Fold conflicts with another package.
+
+**Solutions**:
+1. Check for other folding modes (outline-mode, hs-minor-mode)
+2. Try disabling other folding modes
+3. Report the conflict as an issue on GitHub
+
+## Contributing
+
+Contributions are welcome! Here is how you can help:
+
+### Reporting Bugs
+
+Please include:
+- Emacs version (`M-x emacs-version`)
+- Steps to reproduce
+- Expected vs. actual behavior
+- Minimal example beamer document
+- Whether the issue involves sections, subsections, or both
+
+### Submitting Pull Requests
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature-name`
+3. Make your changes
+4. Add tests for new functionality
+5. Ensure all tests pass: `make test`
+6. Commit: `git commit -am 'Add feature'`
+7. Push: `git push origin feature-name`
+8. Submit a pull request
+
+### Development Setup
+
+```bash
+# Clone the repository
+git clone https://github.com/MooersLab/beamer-section-fold.git
+cd beamer-section-fold
+
+# Build documentation
+make info
+
+# Run tests
+make test
+
+# Install locally for testing
+make install-user
+```
+
+### Coding Guidelines
+
+- Follow Emacs Lisp conventions
+- Include docstrings for all functions
+- Add tests for new features
+- Use `lexical-binding: t`
+- Keep lines under 80 characters when practical
+- Use helper functions to avoid code duplication
+
+## Similar Projects
+
+- **outline-mode**: Built-in Emacs mode for general outlining
+- **outshine**: Enhanced outline-mode with org-mode-like features
+- **latex-fold-mode**: Part of AUCTeX for folding LaTeX environments
+- **origami.el**: Generic code folding for Emacs
+
+## Acknowledgments
+
+- Inspired by org-mode's folding capabilities
+- Built with guidance from the Emacs community
+- Tested extensively on real beamer presentations
+
+## License
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+## Contact
+
+- **Author**: Blaine Mooers
+- **Email**: blaine-mooers@ou.edu
+- **Repository**: https://github.com/MooersLab/beamer-section-fold
+- **Issues**: https://github.com/MooersLab/beamer-section-fold/issues
+
+## Changelog
+
+### Version 2.0.1 (2026-12-19)
+- **Fixed**: Fold indicators `[...]` and `[...subsection]` now appear at the end of folded headlines
+- **Fixed**: Toggle acts on the section or subsection that holds point, and empty sections can be unfolded
+- **Fixed**: Blank lines before headlines, a headline on the last line, and titles with braces are handled
+- **Changed**: Requires Emacs 27.1 or later
+- **New**: Headlines with an optional short title, such as `\section[Short]{Long}`, are recognized
+- **Enhanced**: Test suite expanded to 86 tests
+
+### Version 2.0 (2024-12-21)
+- **New**: Subsection folding support with independent commands
+- **New**: Hierarchical folding behavior (section folds include subsections)
+- **New**: Separate visual indicators for sections `[...]` and subsections `[...subsection]`
+- **New**: Subsection navigation commands (`C-c s s n`, `C-c s s p`)
+- **New**: Subsection-specific fold/unfold commands
+- **New**: `beamer-subsection-fold-face` for customizing subsection appearance
+- **Enhanced**: Toggle function now intelligently detects section vs subsection
+- **Enhanced**: Test suite expanded to 60+ tests with hierarchical folding coverage
+
+### Version 1.0 (2024-12-20)
+- Initial release
+- Section-based folding for beamer presentations
+- Toggle, fold all, and unfold all functionality
+- Navigation between sections
+- Comprehensive test suite (40+ tests)
+- Full documentation in Info format
+- Isearch integration
+
+---
+
+**Happy folding!** 📊✨

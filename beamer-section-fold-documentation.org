@@ -1,0 +1,372 @@
+#+TITLE: Beamer Section Fold - Subsection Support Update
+#+AUTHOR: Blaine Mooers
+#+DATE: 2024-12-21
+#+OPTIONS: toc:nil
+#+LaTeX_HEADER: \usepackage[margin=0.5in]{geometry}
+#+STARTUP: showeverything
+
+* Overview
+
+The ~beamer-section-fold~ package has been updated to version 2.0 with comprehensive support for folding subsections within sections. This provides hierarchical folding capabilities for Beamer presentations.
+
+* New Features
+
+** Subsection Folding
+- Independent folding of ~\subsection{}~ content within sections
+- Hierarchical structure: sections contain subsections
+- Different visual indicators for sections ([...]) and subsections ([...subsection])
+- Separate face customization for subsections
+
+** Enhanced Toggle Behavior
+- The ~beamer-section-fold-toggle-at-point~ function now intelligently detects whether you are on a section or subsection
+- Automatically folds the appropriate level based on cursor position
+- When point is within content, it finds the nearest containing subsection or section
+
+** New Navigation Commands
+- Navigate between subsections independently of sections
+- Complementary to existing section navigation
+
+* Installation Checklist
+
+#+begin_src latex
+\begin{minted}{org}
+** Installation Steps
+- [ ] Save the updated beamer-section-fold.el file to your Emacs load path
+- [ ] Add to your init.el or .emacs configuration
+- [ ] Restart Emacs or evaluate the configuration
+- [ ] Test with a sample Beamer document containing sections and subsections
+\end{minted}
+#+end_src
+
+* Configuration
+
+Add the following to your Emacs configuration file:
+
+#+begin_src emacs-lisp
+;; Load the package
+(require 'beamer-section-fold)
+
+;; Auto-enable for Beamer documents
+(add-hook 'latex-mode-hook 'beamer-section-fold-setup)
+(add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
+
+;; Optional: Customize faces
+(custom-set-faces
+ '(beamer-section-fold-face ((t (:background "light blue" :extend t))))
+ '(beamer-subsection-fold-face ((t (:background "light gray" :extend t)))))
+#+end_src
+
+* Key Bindings Reference
+
+** Section Commands
+
+| Key Binding | Command                               | Description                    |
+|-------------+---------------------------------------+--------------------------------|
+| C-c s f     | ~beamer-section-fold-all~             | Fold all sections              |
+| C-c s u     | ~beamer-section-fold-unfold-all~      | Unfold all sections            |
+| C-c s t     | ~beamer-section-fold-toggle-at-point~ | Toggle section/subsection fold |
+| C-c s n     | ~beamer-section-fold-next-section~    | Move to next section           |
+| C-c s p     | ~beamer-section-fold-previous-section~ | Move to previous section       |
+
+#+CAPTION: Section-level key bindings
+#+ATTR_LATEX: :booktabs t
+
+** Subsection Commands
+
+| Key Binding | Command                                  | Description              |
+|-------------+------------------------------------------+--------------------------|
+| C-c s s f   | ~beamer-section-fold-subsection-fold-all~ | Fold all subsections     |
+| C-c s s u   | ~beamer-section-fold-subsection-unfold-all~ | Unfold all subsections   |
+| C-c s s t   | ~beamer-section-fold-toggle-at-point~    | Toggle subsection fold   |
+| C-c s s n   | ~beamer-section-fold-next-subsection~    | Move to next subsection  |
+| C-c s s p   | ~beamer-section-fold-previous-subsection~ | Move to previous subsection |
+
+#+CAPTION: Subsection-level key bindings
+#+ATTR_LATEX: :booktabs t
+
+* Usage Scenarios
+
+** Scenario 1: Folding an Entire Presentation
+
+#+begin_src latex
+\begin{minted}{org}
+*** Workflow for Complete Document Folding
+1. [ ] Open your Beamer .tex file
+2. [ ] Enable beamer-section-fold-mode (M-x beamer-section-fold-mode)
+3. [ ] Press C-c s f to fold all sections
+4. [ ] Navigate with C-c s n and C-c s p
+5. [ ] Toggle specific sections with C-c s t
+\end{minted}
+#+end_src
+
+** Scenario 2: Working with Subsections
+
+#+begin_src latex
+\begin{minted}{org}
+*** Subsection Workflow
+1. [ ] Navigate to a section containing subsections
+2. [ ] Press C-c s s f to fold all subsections in the document
+3. [ ] Use C-c s s n and C-c s s p to navigate between subsections
+4. [ ] Toggle individual subsections with C-c s s t
+5. [ ] Unfold all subsections with C-c s s u when finished
+\end{minted}
+#+end_src
+
+** Scenario 3: Hierarchical Folding
+
+#+begin_src latex
+\begin{minted}{org}
+*** Working with Nested Structure
+1. [ ] Fold all sections (C-c s f) to see document outline
+2. [ ] Unfold a specific section by toggling (C-c s t)
+3. [ ] Within that section, fold subsections (C-c s s f)
+4. [ ] Work on individual subsections by toggling them
+5. [ ] Section folds hide all content including subsections
+6. [ ] Subsection folds only hide subsection content
+\end{minted}
+#+end_src
+
+* Technical Details
+
+** Overlay Management
+
+The package uses Emacs overlays with the following properties:
+
+- ~invisible~: Controls visibility using the ~beamer-section-fold~ invisibility spec
+- ~beamer-section-fold~: Marker property for identification
+- ~beamer-fold-type~: Either ~'section~ or ~'subsection~ to distinguish fold types
+- ~evaporate~: Automatically removes overlays when their region is deleted
+- ~isearch-open-invisible~: Reveals folds during incremental search
+
+** Fold Boundaries
+
+*** Section Folds
+- Start: Immediately after the ~\section{}~ line
+- End: Before the next ~\section{}~ or end of buffer
+- Includes all subsections and their content
+
+*** Subsection Folds
+- Start: Immediately after the ~\subsection{}~ line  
+- End: Before the next ~\subsection{}~, ~\section{}~, or end of buffer
+- Only includes content until the next heading
+
+** Visual Indicators
+
+- Sections: Display ~[...]~ in ~beamer-section-fold-face~
+- Subsections: Display ~[...subsection]~ in ~beamer-subsection-fold-face~
+- Indicators appear at the end of the section/subsection headline
+
+* Testing Checklist
+
+#+begin_src latex
+\begin{minted}{org}
+** Basic Functionality Tests
+- [ ] Fold a single section
+- [ ] Unfold a single section
+- [ ] Fold all sections
+- [ ] Unfold all sections
+- [ ] Toggle section on section line
+- [ ] Toggle section within section content
+
+** Subsection Tests
+- [ ] Fold a single subsection
+- [ ] Unfold a single subsection
+- [ ] Fold all subsections
+- [ ] Unfold all subsections
+- [ ] Toggle subsection on subsection line
+- [ ] Toggle subsection within subsection content
+
+** Hierarchical Tests
+- [ ] Fold section containing subsections (should hide all)
+- [ ] Unfold section, then fold individual subsections
+- [ ] Navigate between sections with subsections
+- [ ] Navigate between subsections within a section
+- [ ] Fold all sections, unfold one, fold its subsections
+
+** Edge Cases
+- [ ] Empty section (no content before next section)
+- [ ] Empty subsection (no content before next subsection/section)
+- [ ] Section without subsections
+- [ ] Multiple consecutive subsections
+- [ ] Document with only sections (no subsections)
+- [ ] Document with only subsections (no sections)
+
+** Integration Tests
+- [ ] isearch reveals folded content correctly
+- [ ] Editing within folded sections works
+- [ ] Deleting section updates overlays properly
+- [ ] Mode enable/disable clears all folds
+- [ ] Face customization applies correctly
+\end{minted}
+#+end_src
+
+* Example Beamer Document Structure
+
+Here is an example Beamer document that demonstrates the hierarchical folding:
+
+#+begin_src latex
+\documentclass{beamer}
+
+\section{Introduction}
+\begin{frame}
+\frametitle{Welcome}
+Introduction content
+\end{frame}
+
+\subsection{Background}
+\begin{frame}
+\frametitle{Historical Context}
+Background information
+\end{frame}
+
+\subsection{Motivation}
+\begin{frame}
+\frametitle{Why This Matters}
+Motivation details
+\end{frame}
+
+\section{Methods}
+\subsection{Data Collection}
+\begin{frame}
+\frametitle{Collection Process}
+Data collection details
+\end{frame}
+
+\subsection{Analysis}
+\begin{frame}
+\frametitle{Analytical Approach}
+Analysis methodology
+\end{frame}
+
+\section{Results}
+\begin{frame}
+\frametitle{Findings}
+Results without subsections
+\end{frame}
+#+end_src
+
+* Troubleshooting
+
+** Common Issues
+
+*** Folds Do Not Appear
+- Ensure ~beamer-section-fold-mode~ is enabled
+- Check that invisibility spec is added (should happen automatically)
+- Verify you are using ~\section{}~ or ~\subsection{}~ (not starred versions like ~\section*{}~)
+
+*** Toggle Does Not Work
+- Ensure cursor is on a section or subsection line or within folded content
+- Check for overlay conflicts with other modes
+- Try ~M-x beamer-section-fold-unfold-all~ and re-fold
+
+*** Navigation Skips Headings
+- This is expected if headings are folded
+- Unfold sections to navigate subsections within them
+
+* Advanced Customization
+
+** Custom Faces
+
+You can customize the appearance of fold indicators:
+
+#+begin_src emacs-lisp
+;; Bright section folds
+(set-face-attribute 'beamer-section-fold-face nil
+                    :background "yellow"
+                    :foreground "black"
+                    :weight 'bold)
+
+;; Subtle subsection folds
+(set-face-attribute 'beamer-subsection-fold-face nil
+                    :background "gray90"
+                    :foreground "gray50"
+                    :slant 'italic)
+#+end_src
+
+** Custom Key Bindings
+
+If you prefer different key bindings:
+
+#+begin_src emacs-lisp
+(define-key beamer-section-fold-mode-map (kbd "C-c C-f") 'beamer-section-fold-all)
+(define-key beamer-section-fold-mode-map (kbd "C-c C-u") 'beamer-section-fold-unfold-all)
+(define-key beamer-section-fold-mode-map (kbd "<tab>") 'beamer-section-fold-toggle-at-point)
+#+end_src
+
+* Workflow Integration
+
+** With Org-Mode Export
+
+When exporting from Org-mode to Beamer:
+
+#+begin_src latex
+\begin{minted}{org}
+*** Org-Mode Beamer Workflow
+1. [ ] Write presentation in Org-mode with headings
+2. [ ] Export to Beamer LaTeX (C-c C-e l P)
+3. [ ] Open exported .tex file
+4. [ ] beamer-section-fold-mode activates automatically
+5. [ ] Use folding to navigate and edit the generated LaTeX
+\end{minted}
+#+end_src
+
+** With Version Control
+
+Folding state is not saved with the file, which is ideal for version control:
+
+- Folds are view-only and do not modify file content
+- No special handling needed for git/svn commits
+- Each team member can fold independently
+
+* Future Enhancements
+
+Potential features for future versions:
+
+#+begin_src latex
+\begin{minted}{org}
+** Possible Future Features
+- [ ] Save and restore folding state across sessions
+- [ ] Fold by frame instead of section
+- [ ] Customizable fold indicator text
+- [ ] Mouse click to toggle folds
+- [ ] Fold depth limitation (fold only N levels deep)
+- [ ] Support for \subsubsection{}
+- [ ] Integration with outline-mode
+- [ ] Fold statistics in mode line
+\end{minted}
+#+end_src
+
+* Summary
+
+The updated ~beamer-section-fold~ package provides:
+
+1. Complete subsection folding support
+2. Hierarchical document navigation
+3. Intelligent toggle behavior
+4. Separate visual styling for different fold levels
+5. Comprehensive key bindings for both sections and subsections
+
+This enhancement makes working with large, complex Beamer presentations significantly more manageable by allowing you to focus on specific sections or subsections while hiding unnecessary detail.
+
+* Quick Reference Card
+
+#+begin_src latex
+\begin{minted}{org}
+** Essential Commands
+*** Sections
+- C-c s f → Fold all sections
+- C-c s u → Unfold all  
+- C-c s t → Toggle at point
+- C-c s n/p → Next/previous section
+
+*** Subsections  
+- C-c s s f → Fold all subsections
+- C-c s s u → Unfold all subsections
+- C-c s s t → Toggle subsection
+- C-c s s n/p → Next/previous subsection
+
+*** General
+- M-x beamer-section-fold-mode → Enable/disable
+- M-x beamer-section-fold-unfold-all → Remove all folds
+\end{minted}
+#+end_src

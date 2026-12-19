@@ -1,0 +1,763 @@
+This is beamer-section-fold.info, produced by makeinfo version 7.1 from
+beamer-section-fold.texi.
+
+This manual is for Beamer Section Fold (version 2.0.1).
+
+   Copyright © 2024 Blaine Mooers
+
+     Permission is granted to copy, distribute and/or modify this
+     document under the terms of the GNU Free Documentation License,
+     Version 1.3 or any later version published by the Free Software
+     Foundation; with no Invariant Sections, no Front-Cover Texts, and
+     no Back-Cover Texts.  A copy of the license is included in the
+     section entitled "GNU Free Documentation License".
+INFO-DIR-SECTION Emacs
+START-INFO-DIR-ENTRY
+* Beamer Section Fold: (beamer-section-fold). Fold beamer presentations by section and subsection.
+END-INFO-DIR-ENTRY
+
+
+File: beamer-section-fold.info,  Node: Top,  Next: Introduction,  Up: (dir)
+
+Beamer Section Fold
+*******************
+
+This manual is for Beamer Section Fold (version 2.0.1).
+
+   This manual is for Beamer Section Fold (version 2.0.1).
+
+   Copyright © 2024 Blaine Mooers
+
+     Permission is granted to copy, distribute and/or modify this
+     document under the terms of the GNU Free Documentation License,
+     Version 1.3 or any later version published by the Free Software
+     Foundation; with no Invariant Sections, no Front-Cover Texts, and
+     no Back-Cover Texts.  A copy of the license is included in the
+     section entitled "GNU Free Documentation License".
+
+* Menu:
+
+* Introduction::                What is Beamer Section Fold?
+* Installation::                How to install the package
+* Usage::                       How to use Beamer Section Fold
+* Configuration::               Customization options
+* Commands::                    Available commands and keybindings
+* Hierarchical Folding::        Working with sections and subsections
+* Testing::                     Running the test suite
+* Troubleshooting::            Common issues and solutions
+* Contributing::               How to contribute
+* Index::                      Complete index
+
+
+File: beamer-section-fold.info,  Node: Introduction,  Next: Installation,  Prev: Top,  Up: Top
+
+1 Introduction
+**************
+
+Beamer Section Fold is an Emacs minor mode that provides folding
+capabilities for beamer presentations based on ‘\section{}’ and
+‘\subsection{}’ headlines.  It allows you to collapse and expand
+sections and subsections of your presentation for easier navigation and
+editing of large beamer documents.
+
+1.1 Features
+============
+
+   • Fold all content (frames and notes) between ‘\section{}’ headlines
+   • Fold content between ‘\subsection{}’ headlines independently
+   • Keep section and subsection headlines visible while folding content
+   • Toggle individual sections or subsections on or off
+   • Navigate between sections and subsections easily
+   • Hierarchical folding: folding a section hides all subsections
+     within it
+   • Visual indicators for folded sections and subsections
+   • Integration with isearch (search reveals folds automatically)
+   • Clean overlay management
+
+1.2 What is New in Version 2.0
+==============================
+
+Version 2.0 introduces comprehensive subsection folding support:
+
+   • Independent subsection folding within sections
+   • New commands for subsection navigation
+   • Separate visual styling for subsection folds
+   • Enhanced toggle command that works with both sections and
+     subsections
+   • Improved test coverage with hierarchical folding tests
+
+1.3 Why Use Beamer Section Fold?
+================================
+
+When working with large beamer presentations, it can be difficult to
+navigate between different sections and subsections.  Beamer Section
+Fold solves this problem by allowing you to:
+
+   • See the overall structure of your presentation at a glance
+   • Focus on one section or subsection at a time without distraction
+   • Quickly jump between sections and subsections
+   • Reduce visual clutter in long presentation files
+   • Work with nested structure in a hierarchical manner
+
+
+File: beamer-section-fold.info,  Node: Installation,  Next: Usage,  Prev: Introduction,  Up: Top
+
+2 Installation
+**************
+
+2.1 Prerequisites
+=================
+
+Beamer Section Fold requires:
+
+   • Emacs 27.1 or later
+   • A LaTeX mode (either built-in ‘latex-mode’ or AUCTeX's
+     ‘LaTeX-mode’)
+
+2.2 Installation Methods
+========================
+
+2.2.1 Manual Installation
+-------------------------
+
+  1. Download ‘beamer-section-fold.el’ to a directory in your
+     ‘load-path’.
+
+  2. Add the following to your Emacs initialization file (‘init.el’ or
+     ‘.emacs’):
+
+          (require 'beamer-section-fold)
+
+          ;; Automatically enable for beamer documents
+          (add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
+          (add-hook 'latex-mode-hook 'beamer-section-fold-setup)
+
+2.2.2 Using use-package
+-----------------------
+
+If you use ‘use-package’, add this to your configuration:
+
+     (use-package beamer-section-fold
+       :ensure nil  ;; if installing manually
+       :hook ((LaTeX-mode . beamer-section-fold-setup)
+              (latex-mode . beamer-section-fold-setup)))
+
+2.2.3 Using straight.el
+-----------------------
+
+     (use-package beamer-section-fold
+       :straight (beamer-section-fold
+                  :type git
+                  :host github
+                  :repo "MooersLab/beamer-section-fold")
+       :hook ((LaTeX-mode . beamer-section-fold-setup)
+              (latex-mode . beamer-section-fold-setup)))
+
+
+File: beamer-section-fold.info,  Node: Usage,  Next: Configuration,  Prev: Installation,  Up: Top
+
+3 Usage
+*******
+
+3.1 Enabling the Mode
+=====================
+
+Beamer Section Fold can be enabled in several ways:
+
+3.1.1 Automatic Activation
+--------------------------
+
+The mode automatically activates for beamer documents when you use the
+setup function:
+
+     (add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
+
+   This checks if the document class is ‘beamer’ and enables the mode if
+true.
+
+3.1.2 Manual Activation
+-----------------------
+
+You can also enable the mode manually in any buffer:
+
+     M-x beamer-section-fold-mode
+
+3.2 Basic Workflow
+==================
+
+3.2.1 Working with Sections
+---------------------------
+
+  1. Open a beamer presentation file in Emacs.
+
+  2. The mode should activate automatically (you will see ‘ BmrFold’ in
+     the mode line).
+
+  3. Use ‘C-c s f’ to fold all sections.
+
+  4. Navigate between sections using ‘C-c s n’ (next) and ‘C-c s p’
+     (previous).
+
+  5. Toggle individual sections with ‘C-c s t’.
+
+  6. Unfold all sections with ‘C-c s u’.
+
+3.2.2 Working with Subsections
+------------------------------
+
+  1. Use ‘C-c s s f’ to fold all subsections.
+
+  2. Navigate between subsections using ‘C-c s s n’ (next) and ‘C-c s s
+     p’ (previous).
+
+  3. Toggle individual subsections with ‘C-c s s t’ (or ‘C-c s t’ when
+     on a subsection line).
+
+  4. Unfold all subsections with ‘C-c s s u’.
+
+3.3 Example
+===========
+
+Consider this beamer document:
+
+     \documentclass{beamer}
+
+     \section{Introduction}
+     \begin{frame}
+     \frametitle{Welcome}
+     Content here
+     \end{frame}
+
+     \subsection{Background}
+     \begin{frame}
+     \frametitle{Context}
+     Background content
+     \end{frame}
+
+     \subsection{Motivation}
+     \begin{frame}
+     \frametitle{Why}
+     Motivation content
+     \end{frame}
+
+     \section{Methods}
+     \begin{frame}
+     \frametitle{Our Approach}
+     More content
+     \end{frame}
+
+   After running ‘C-c s f’, you will see:
+
+     \documentclass{beamer}
+
+     \section{Introduction} [...]
+
+     \section{Methods} [...]
+
+   After unfolding sections (‘C-c s u’) and folding subsections (‘C-c s
+s f’), you will see:
+
+     \documentclass{beamer}
+
+     \section{Introduction}
+     \begin{frame}
+     \frametitle{Welcome}
+     Content here
+     \end{frame}
+
+     \subsection{Background} [...subsection]
+
+     \subsection{Motivation} [...subsection]
+
+     \section{Methods}
+     \begin{frame}
+     \frametitle{Our Approach}
+     More content
+     \end{frame}
+
+
+File: beamer-section-fold.info,  Node: Configuration,  Next: Commands,  Prev: Usage,  Up: Top
+
+4 Configuration
+***************
+
+4.1 Customizing Key Bindings
+============================
+
+The default key bindings use the ‘C-c s’ prefix for sections and ‘C-c s
+s’ for subsections.  You can customize these:
+
+     (with-eval-after-load 'beamer-section-fold
+       ;; Change section commands
+       (define-key beamer-section-fold-mode-map (kbd "C-c f")
+         'beamer-section-fold-all)
+       (define-key beamer-section-fold-mode-map (kbd "C-c u")
+         'beamer-section-fold-unfold-all)
+
+       ;; Change subsection commands
+       (define-key beamer-section-fold-mode-map (kbd "C-c C-f")
+         'beamer-section-fold-subsection-fold-all)
+       (define-key beamer-section-fold-mode-map (kbd "C-c C-u")
+         'beamer-section-fold-subsection-unfold-all))
+
+4.2 Customizing Fold Indicators
+===============================
+
+4.2.1 Section Fold Indicator
+----------------------------
+
+The default section fold indicator is ‘ [...]’.  You can customize its
+appearance using the ‘beamer-section-fold-face’ face:
+
+     (custom-set-faces
+      '(beamer-section-fold-face ((t (:background "light blue" :extend t)))))
+
+4.2.2 Subsection Fold Indicator
+-------------------------------
+
+The default subsection fold indicator is ‘ [...subsection]’.  You can
+customize its appearance using the ‘beamer-subsection-fold-face’ face:
+
+     (custom-set-faces
+      '(beamer-subsection-fold-face ((t (:background "light gray" :extend t)))))
+
+4.3 Disabling Automatic Activation
+==================================
+
+If you prefer to activate the mode manually, do not add the setup
+function to hooks:
+
+     ;; Do not use this if you want manual control
+     ;; (add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
+
+
+File: beamer-section-fold.info,  Node: Commands,  Next: Hierarchical Folding,  Prev: Configuration,  Up: Top
+
+5 Commands
+**********
+
+5.1 Section Commands
+====================
+
+‘C-c s f’
+     Fold all sections in the buffer.  This collapses all content
+     between ‘\section{}’ commands, leaving only the section headlines
+     visible.  Note that folding a section also hides all subsections
+     within it.
+
+‘C-c s u’
+     Unfold all sections in the buffer.  This reveals all previously
+     folded content.
+
+‘C-c s t’
+     Toggle the fold state of the section or subsection at point.  If
+     the cursor is on a section headline, it toggles the section.  If on
+     a subsection headline, it toggles the subsection.  If within a
+     folded region, it will toggle that region.
+
+‘C-c s n’
+     Move to the next section headline.
+
+‘C-c s p’
+     Move to the previous section headline.
+
+5.2 Subsection Commands
+=======================
+
+‘C-c s s f’
+     Fold all subsections in the buffer.  This collapses all content
+     between ‘\subsection{}’ commands while keeping subsection headlines
+     visible.  Section folds are preserved.
+
+‘C-c s s u’
+     Unfold all subsections in the buffer.  This reveals all previously
+     folded subsection content while preserving section folds.
+
+‘C-c s s t’
+     Same as ‘C-c s t’ - intelligently toggles section or subsection
+     based on cursor position.
+
+‘C-c s s n’
+     Move to the next subsection headline.
+
+‘C-c s s p’
+     Move to the previous subsection headline.
+
+5.3 Mode Commands
+=================
+
+‘M-x beamer-section-fold-mode’
+     Enable or disable the minor mode.
+
+‘M-x beamer-section-fold-setup’
+     Automatically enable the mode if the current buffer is a beamer
+     document.
+
+5.4 Interactive Use
+===================
+
+All commands can be called interactively using ‘M-x’ followed by the
+command name.  For example:
+
+     M-x beamer-section-fold-all
+     M-x beamer-section-fold-subsection-fold-all
+     M-x beamer-section-fold-toggle-at-point
+
+
+File: beamer-section-fold.info,  Node: Hierarchical Folding,  Next: Testing,  Prev: Commands,  Up: Top
+
+6 Hierarchical Folding
+**********************
+
+6.1 Understanding the Hierarchy
+===============================
+
+Beamer Section Fold treats your presentation as a hierarchical
+structure:
+
+   • *Sections* are the top level, containing frames and subsections
+   • *Subsections* are nested within sections, containing frames
+
+6.2 Folding Behavior
+====================
+
+6.2.1 When a Section is Folded
+------------------------------
+
+When you fold a section using ‘C-c s f’ or ‘C-c s t’:
+
+   • All content from the end of the ‘\section{}’ line to the next
+     ‘\section{}’ (or end of buffer) is hidden
+   • This includes all frames AND all subsections within the section
+   • The section headline remains visible with a ‘ [...]’ indicator
+
+6.2.2 When a Subsection is Folded
+---------------------------------
+
+When you fold a subsection using ‘C-c s s f’ or ‘C-c s s t’:
+
+   • Only the content from the end of the ‘\subsection{}’ line to the
+     next ‘\subsection{}’ or ‘\section{}’ is hidden
+   • Other subsections in the same section remain visible (unless also
+     folded)
+   • The subsection headline remains visible with a ‘ [...subsection]’
+     indicator
+
+6.3 Common Workflows
+====================
+
+6.3.1 Workflow 1: Overview then Detail
+--------------------------------------
+
+  1. Fold all sections to see the presentation outline: ‘C-c s f’
+  2. Navigate to a section of interest: ‘C-c s n’ or ‘C-c s p’
+  3. Unfold that section to see subsections: ‘C-c s t’
+  4. Work on individual subsections, folding/unfolding as needed
+
+6.3.2 Workflow 2: Focus on Subsections
+--------------------------------------
+
+  1. Keep sections unfolded
+  2. Fold all subsections: ‘C-c s s f’
+  3. Navigate between subsections: ‘C-c s s n’ or ‘C-c s s p’
+  4. Toggle subsections to work on them: ‘C-c s s t’
+
+6.3.3 Workflow 3: Mixed Approach
+--------------------------------
+
+  1. Fold sections you are not working on
+  2. Unfold the current section
+  3. Fold subsections within the current section for overview
+  4. Unfold specific subsections as needed
+
+6.4 Example Scenarios
+=====================
+
+6.4.1 Scenario: Large Presentation
+----------------------------------
+
+You have a presentation with 10 sections, each containing 3-5
+subsections:
+
+  1. Start by folding all sections: ‘C-c s f’
+  2. You can now see all 10 section headings clearly
+  3. Navigate to Section 5: ‘C-c s n’ (press repeatedly)
+  4. Unfold Section 5: ‘C-c s t’
+  5. Now fold all subsections in Section 5: ‘C-c s s f’
+  6. Work on individual subsections by toggling them
+
+6.4.2 Scenario: Restructuring
+-----------------------------
+
+You need to reorganize subsections between sections:
+
+  1. Fold all subsections: ‘C-c s s f’
+  2. You can now see all section and subsection headings
+  3. Cut and paste subsection blocks as needed
+  4. Unfold to verify content after reorganization
+
+
+File: beamer-section-fold.info,  Node: Testing,  Next: Troubleshooting,  Prev: Hierarchical Folding,  Up: Top
+
+7 Testing
+*********
+
+Beamer Section Fold includes a comprehensive test suite using Emacs Lisp
+Regression Testing (ERT).
+
+7.1 Running Tests
+=================
+
+7.1.1 Running All Tests
+-----------------------
+
+To run all tests interactively:
+
+     (load-file "beamer-section-fold-test.el")
+     (ert-run-tests-interactively "^beamer-section-fold-test-")
+
+   Or use the provided convenience function:
+
+     M-x beamer-section-fold-test-run-all
+
+7.1.2 Running Specific Tests
+----------------------------
+
+You can run individual tests:
+
+     (ert-run-tests-interactively
+       'beamer-section-fold-test-toggle-fold-on-section-line)
+
+7.1.3 Running from Command Line
+-------------------------------
+
+For continuous integration or batch testing:
+
+     emacs -batch -l ert -l beamer-section-fold.el \
+           -l beamer-section-fold-test.el \
+           -f ert-run-tests-batch-and-exit
+
+7.2 Test Coverage
+=================
+
+The test suite includes over 60 tests covering:
+
+   • Unit tests for finding section bounds
+   • Unit tests for finding subsection bounds
+   • Unit tests for creating and managing folds
+   • Unit tests for toggling functionality (sections and subsections)
+   • Unit tests for navigation (sections and subsections)
+   • Integration tests for hierarchical folding
+   • Integration tests for complex scenarios
+   • Edge case testing
+   • Performance tests with large documents
+
+7.3 New Tests in Version 2.0
+============================
+
+Version 2.0 adds extensive subsection testing:
+
+   • Subsection boundary detection
+   • Subsection folding and unfolding
+   • Hierarchical interaction between sections and subsections
+   • Mixed folding scenarios
+   • Subsection navigation
+   • Toggle behavior on subsection lines
+
+
+File: beamer-section-fold.info,  Node: Troubleshooting,  Next: Contributing,  Prev: Testing,  Up: Top
+
+8 Troubleshooting
+*****************
+
+8.1 Mode Not Activating
+=======================
+
+*Problem:* The mode does not activate when opening a beamer file.
+
+   *Solution:*
+  1. Check that you have added the setup function to the appropriate
+     hook:
+          (add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
+
+  2. Verify your document has ‘\documentclass{beamer}’ near the
+     beginning.
+
+  3. Manually enable with ‘M-x beamer-section-fold-mode’.
+
+8.2 Folding Not Working
+=======================
+
+*Problem:* Running ‘C-c s f’ does nothing.
+
+   *Solution:*
+  1. Ensure the mode is enabled (check for ‘ BmrFold’ in the mode line).
+
+  2. Use the diagnostic function:
+          (defun beamer-section-fold-debug-status ()
+            (interactive)
+            (message "Mode enabled: %s | Overlays: %d"
+                     beamer-section-fold-mode
+                     (length beamer-section-fold-overlays)))
+
+  3. If the mode is not enabled, run ‘M-x beamer-section-fold-mode’.
+
+8.3 Toggle Not Working on Section Line
+======================================
+
+*Problem:* ‘C-c s t’ does not toggle when cursor is on a section
+headline.
+
+   *Solution:* This was a known bug in version 1.0 that has been fixed.
+Make sure you have version 2.0 or later with the updated
+‘beamer-section-fold-toggle-at-point’ function.
+
+8.4 Subsections Not Folding Independently
+=========================================
+
+*Problem:* When I fold a subsection, the whole section gets folded.
+
+   *Solution:* Make sure you are using the subsection-specific commands:
+   • Use ‘C-c s s f’ to fold all subsections
+   • Use ‘C-c s s t’ on a subsection line to toggle just that subsection
+   • The generic toggle ‘C-c s t’ will detect whether you are on a
+     section or subsection line
+
+8.5 Sections Not Found
+======================
+
+*Problem:* The package reports no sections found.
+
+   *Solution:*
+  1. Verify your sections use the standard format: ‘\section{Title}’ or
+     ‘\subsection{Title}’
+
+  2. Starred sections (‘\section*{}’) are intentionally not folded.
+  3. Headlines with an optional short title, such as
+     ‘\section[Short]{Long}’, are folded like any other headline.
+
+  4. Check for unusual whitespace or formatting around section commands.
+
+8.6 Visual Indicators Not Showing
+=================================
+
+*Problem:* Cannot see the fold indicators after folding.
+
+   *Solution:*
+  1. Check that your Emacs theme supports the ‘region’ and ‘shadow’
+     faces.
+
+  2. Customize the fold faces to use more visible colors:
+          (custom-set-faces
+           '(beamer-section-fold-face ((t (:background "yellow" :foreground "black"))))
+           '(beamer-subsection-fold-face ((t (:background "light gray")))))
+
+
+File: beamer-section-fold.info,  Node: Contributing,  Next: Index,  Prev: Troubleshooting,  Up: Top
+
+9 Contributing
+**************
+
+Contributions to Beamer Section Fold are welcome!
+
+9.1 Reporting Bugs
+==================
+
+When reporting bugs, please include:
+
+   • Emacs version (‘M-x emacs-version’)
+   • Beamer Section Fold version (check the file header)
+   • Steps to reproduce the issue
+   • Expected behavior
+   • Actual behavior
+   • Minimal example beamer document that demonstrates the problem
+   • Whether the issue involves sections, subsections, or both
+
+9.2 Submitting Patches
+======================
+
+  1. Fork the repository on GitHub.
+
+  2. Create a feature branch: ‘git checkout -b my-new-feature’
+
+  3. Make your changes, including tests for new functionality.
+
+  4. Run the test suite to ensure all tests pass.
+
+  5. Commit your changes: ‘git commit -am 'Add some feature'’
+
+  6. Push to the branch: ‘git push origin my-new-feature’
+
+  7. Submit a pull request.
+
+9.3 Coding Style
+================
+
+   • Follow standard Emacs Lisp conventions.
+   • Include docstrings for all functions.
+   • Add tests for new functionality.
+   • Keep lines under 80 characters when possible.
+   • Use ‘lexical-binding: t’ in file headers.
+   • Use helper functions to avoid code duplication between section and
+     subsection operations.
+
+9.4 Testing Guidelines
+======================
+
+When adding new features:
+
+  1. Add unit tests for the core functionality
+  2. Add integration tests for interaction with existing features
+  3. Add edge case tests
+  4. Ensure all existing tests still pass
+  5. Document expected behavior in test docstrings
+
+
+File: beamer-section-fold.info,  Node: Index,  Prev: Contributing,  Up: Top
+
+Index
+*****
+
+ [index ]
+* Menu:
+
+* basic usage:                           Usage.                 (line 5)
+* commands:                              Commands.              (line 6)
+* configuration:                         Configuration.         (line 6)
+* contributing:                          Contributing.          (line 6)
+* customization:                         Configuration.         (line 5)
+* development:                           Contributing.          (line 6)
+* hierarchical folding:                  Hierarchical Folding.  (line 6)
+* installation:                          Installation.          (line 6)
+* introduction:                          Introduction.          (line 6)
+* keybindings:                           Commands.              (line 5)
+* nested structure:                      Hierarchical Folding.  (line 5)
+* overview:                              Introduction.          (line 6)
+* problems:                              Troubleshooting.       (line 5)
+* setup:                                 Installation.          (line 5)
+* test suite:                            Testing.               (line 6)
+* testing:                               Testing.               (line 6)
+* troubleshooting:                       Troubleshooting.       (line 6)
+* usage:                                 Usage.                 (line 6)
+
+
+
+Tag Table:
+Node: Top754
+Node: Introduction2020
+Node: Installation4057
+Node: Usage5553
+Node: Configuration8164
+Node: Commands9987
+Node: Hierarchical Folding12057
+Node: Testing15116
+Node: Troubleshooting16992
+Node: Contributing19875
+Node: Index21570
+
+End Tag Table
+
+
+Local Variables:
+coding: utf-8
+End:
