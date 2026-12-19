@@ -1295,6 +1295,23 @@ Results text
     (should (string= (nth 2 (beamer-section-fold--find-section-bounds))
                      "Not in the Outline"))))
 
+(ert-deftest beamer-section-fold-test-isearch-show-removes-whole-fold ()
+  "Test that opening a fold from isearch removes its indicator too."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
+    (beamer-section-fold-all)
+    (beamer-section-fold-test--goto-section "Methods")
+    (let ((content-ov nil))
+      (dolist (ov (overlays-at (line-beginning-position 2)))
+        (when (overlay-get ov 'beamer-section-fold)
+          (setq content-ov ov)))
+      (should content-ov)
+      (should (eq (overlay-get content-ov 'isearch-open-invisible)
+                  'beamer-section-fold--isearch-show))
+      (beamer-section-fold--isearch-show content-ov))
+    (should-not (beamer-section-fold-test--hidden-p "More content"))
+    (should (= (beamer-section-fold-test--count-invisible-overlays) 2))
+    (should (= (length (beamer-section-fold-test--live-markers)) 2))))
+
 ;;; Test Runner
 
 (defun beamer-section-fold-test-run-all ()

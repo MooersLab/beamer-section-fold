@@ -128,9 +128,10 @@ because the text they covered was removed."
   (message "All beamer sections and subsections unfolded"))
 
 (defun beamer-section-fold--isearch-show (ov)
-  "Make the fold overlay OV visible.
-Isearch calls this function for a match inside the fold."
-  (overlay-put ov 'invisible nil))
+  "Unfold the fold that the content overlay OV belongs to.
+Isearch calls this function when a search ends inside the fold.  The
+whole fold is removed so that its indicator goes away with it."
+  (beamer-section-fold--delete-fold-by-id (overlay-get ov 'beamer-fold-id)))
 
 (defun beamer-section-fold--make-content-overlay (start end fold-type fold-id)
   "Hide the text from START to END and return the new overlay.

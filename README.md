@@ -6,6 +6,10 @@
 An Emacs minor mode for folding beamer presentations by section and subsection, making it easier to navigate and edit large LaTeX beamer documents. 
 You may also be interested in navigating your beamer slide show using a pulldown menu for your slideshow generated with the [latex-index-pulldown](https://github.com/MooersLab/latex-index-pulldown-el) package.
 
+![Folded beamer sections in Emacs beside the TOC pulldown menu from latex-index-pulldown](images/pulldown.png)
+
+*Folded sections in the buffer, with the TOC pulldown menu from latex-index-pulldown open on the right.*
+
 
 
 ## Features
@@ -35,6 +39,16 @@ You may also be interested in navigating your beamer slide show using a pulldown
 - [License](#license)
 
 ## Demo
+
+![Animation of folding all sections, toggling one section, and folding all subsections](images/demo.gif)
+
+*The main commands on the sample presentation from the tutorial below. The bar under the window shows each key sequence.*
+
+![A beamer file in Emacs with every section folded and marked with the fold indicator](images/foldedSections.png)
+
+*A beamer slideshow after `C-c s f`. Each section collapses to its headline, followed by the `[...]` indicator. The first headline uses the optional short title form, `\section[Title]{Title slide}`.*
+
+The same steps in text form are below.
 
 Before folding:
 ```latex
@@ -275,12 +289,22 @@ The Methods section will unfold while others remain folded.
 
 Press `C-c s t` again to re-fold it.
 
+Toggle also works when the cursor is in body text. It then acts on the section or subsection that holds the cursor.
+
+![Animation of toggling a fold from a section line, from section body text, and from subsection body text](images/toggle.gif)
+
+*Toggling from a headline, from the text of a section, and from the text of a subsection.*
+
 #### Step 6: Working with Subsections
 
 1. Unfold all sections first with `C-c s u`
 2. Fold all subsections with `C-c s s f`
 3. Navigate between subsections with `C-c s s n` and `C-c s s p`
 4. Toggle individual subsections with `C-c s s t`
+
+![The sample presentation with every subsection folded and marked with the subsection indicator](images/foldedSubsections.png)
+
+*After `C-c s s f`. Each subsection collapses to its headline, followed by the `[...subsection]` indicator, and the section text stays visible.*
 
 ### Tutorial: Hierarchical Folding Workflow
 
@@ -292,6 +316,10 @@ For large presentations with many sections and subsections:
 4. **Work on specific subsection**: Toggle individual subsections with `C-c s s t`
 5. **Return to overview**: Re-fold the section with `C-c s t`
 
+![One section folded whole beside a section whose subsections are folded one by one](images/hierarchy.png)
+
+*Section folds and subsection folds can be mixed. Introduction is folded as a whole section, and Methods is open with its two subsections folded.*
+
 ### Integration with Other Tools
 
 Beamer Section Fold works well with:
@@ -300,6 +328,11 @@ Beamer Section Fold works well with:
 - **Company/Auto-complete**: Completion works in folded sections
 - **Flycheck/Flymake**: Syntax checking works across folds
 - **LaTeX-Preview**: Preview math/images in folded sections
+- **Isearch**: A search that lands in folded text opens that fold
+
+![Animation of an incremental search that opens the folded section holding the match](images/isearch.gif)
+
+*An incremental search for a word inside a folded section. The section is unfolded when the search ends there.*
 
 ## Commands and Keybindings
 
@@ -329,6 +362,12 @@ M-x beamer-section-fold-all
 M-x beamer-section-fold-subsection-fold-all
 M-x beamer-section-fold-toggle-at-point
 ```
+
+To see the key bindings from inside Emacs, press `C-h f beamer-section-fold-mode RET`.
+
+![The Emacs help buffer for beamer-section-fold-mode with its list of key bindings](images/helpMenu.png)
+
+*The help buffer for `beamer-section-fold-mode` lists every key binding.*
 
 ## Configuration
 
@@ -705,7 +744,8 @@ You should have received a copy of the GNU General Public License along with thi
 - **Fixed**: Blank lines before headlines, a headline on the last line, and titles with braces are handled
 - **Changed**: Requires Emacs 27.1 or later
 - **New**: Headlines with an optional short title, such as `\section[Short]{Long}`, are recognized
-- **Enhanced**: Test suite expanded to 86 tests
+- **Fixed**: A fold opened by isearch no longer leaves its indicator behind
+- **Enhanced**: Test suite expanded to 87 tests
 
 ### Version 2.0 (2024-12-21)
 - **New**: Subsection folding support with independent commands

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Blank lines are not headlines**: Headline patterns now allow only spaces and tabs before `\section` and `\subsection`. In some major modes a blank line before a headline was treated as the headline.
 - **Headline on the last line**: A headline that ends the buffer with no final newline no longer signals `End of buffer`.
 - **Titles with braces**: Titles such as `\section{Results for \textbf{RNA}}` are now read in full in messages.
+- **Isearch reveal removes the indicator**: When an incremental search ends inside a fold, the whole fold is removed. The `[...]` marker used to stay on the headline of the opened section.
 - **Stale overlays are forgotten**: Overlays that Emacs deleted after an edit are dropped from the internal list.
 
 ### Changed
@@ -35,7 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added the `beamer-section-fold` customization group, which the faces already named.
 - Corrected the package URL in the file header.
 - Internal refactor for maintainability with no change to commands or key bindings.
-- Test suite expanded from 60 to 86 tests.
+- Test suite expanded from 60 to 87 tests.
+- Added screenshots and animations to the README, in the `images` folder.
 - The contact address is now blaine-mooers@ou.edu.
 
 ## [2.0.0] - 2024-12-21
