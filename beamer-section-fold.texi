@@ -1,15 +1,22 @@
 \input texinfo    @c -*- texinfo -*-
 @c %**start of header
 @setfilename beamer-section-fold.info
-@settitle Beamer Section Fold Manual
+@set VERSION 2.0.2
+@set UPDATED 20 December 2026
+@settitle Beamer Section Fold Manual @value{VERSION}
 @documentencoding UTF-8
 @documentlanguage en
+@c Keys go to their own index.  Commands, functions, variables, and
+@c faces share one index.
+@syncodeindex vr fn
 @c %**end of header
 
 @copying
-This manual is for Beamer Section Fold (version 2.0.1).
+This manual is for Beamer Section Fold (version @value{VERSION},
+updated @value{UPDATED}), an Emacs minor mode that folds the source of
+a beamer presentation by section and subsection.
 
-Copyright @copyright{} 2024 Blaine Mooers
+Copyright @copyright{} 2024--2026 Blaine Mooers
 
 @quotation
 Permission is granted to copy, distribute and/or modify this document
@@ -28,7 +35,8 @@ Free Documentation License''.
 
 @titlepage
 @title Beamer Section Fold Manual
-@subtitle For version 2.0.1
+@subtitle For version @value{VERSION}
+@subtitle @value{UPDATED}
 @author Blaine Mooers
 @page
 @vskip 0pt plus 1filll
@@ -41,22 +49,65 @@ Free Documentation License''.
 @node Top
 @top Beamer Section Fold
 
-This manual is for Beamer Section Fold (version 2.0.1).
-
 @insertcopying
 @end ifnottex
 
 @menu
-* Introduction::                What is Beamer Section Fold?
-* Installation::                How to install the package
-* Usage::                       How to use Beamer Section Fold
-* Configuration::               Customization options
-* Commands::                    Available commands and keybindings
-* Hierarchical Folding::        Working with sections and subsections
-* Testing::                     Running the test suite
-* Troubleshooting::            Common issues and solutions
-* Contributing::               How to contribute
-* Index::                      Complete index
+* Introduction::                What the package does and why.
+* Installation::                Installing the package and this manual.
+* Getting Started::             A first folding session.
+* Commands::                    Every command and its key.
+* Hierarchical Folding::        How section and subsection folds combine.
+* Headlines::                   Which lines count as headlines.
+* Searching::                   Incremental search inside folds.
+* Customization::               Keys, faces, and activation.
+* Troubleshooting::             Common problems and their fixes.
+* Development::                 Tests, checks, and contributions.
+* GNU Free Documentation License::  The license of this manual.
+* Concept Index::               Topics covered in this manual.
+* Command and Variable Index::  Commands, functions, variables, and faces.
+* Key Index::                   Key bindings.
+
+@detailmenu
+ --- The Detailed Node Listing ---
+
+Introduction
+
+* Features::                    What you get.
+* Design::                      How folds work inside Emacs.
+
+Installation
+
+* Prerequisites::               What you need first.
+* Installing the Package::      Manual, use-package, and straight.el.
+* Installing the Manual::       Making this manual show up in Info.
+
+Getting Started
+
+* Enabling the Mode::           Automatic and manual activation.
+* A First Session::             Fold, move, toggle, unfold.
+* Example Presentation::        A file to practice on.
+
+Commands
+
+* Section Commands::            Keys under @kbd{C-c s}.
+* Subsection Commands::         Keys under @kbd{C-c s s}.
+* The Toggle Command::          One key that folds and unfolds.
+* Mode Commands::               Turning the mode on and off.
+
+Customization
+
+* Key Bindings::                Choosing your own keys.
+* Faces::                       Changing the look of the indicators.
+* Activation::                  Deciding where the mode turns on.
+
+Development
+
+* Running the Tests::           The ERT test suite.
+* Quality Checks::              Linting, formatting, spelling, and links.
+* Contributing::                Reporting bugs and sending patches.
+
+@end detailmenu
 @end menu
 
 @node Introduction
@@ -64,70 +115,72 @@ This manual is for Beamer Section Fold (version 2.0.1).
 
 @cindex introduction
 @cindex overview
+@cindex beamer
 
-Beamer Section Fold is an Emacs minor mode that provides folding capabilities
-for beamer presentations based on @code{\section@{@}} and @code{\subsection@{@}}
-headlines. It allows you to collapse and expand sections and subsections of your
-presentation for easier navigation and editing of large beamer documents.
+Beamer Section Fold is an Emacs minor mode for the LaTeX source of
+beamer presentations.  It hides the frames and notes that lie between
+@code{\section} and @code{\subsection} headlines and keeps the
+headlines in view.  A long presentation shrinks to its outline, in the
+same way that a book shrinks to its table of contents.  You open the
+one part that you want to edit and leave the rest closed.
 
+@menu
+* Features::                    What you get.
+* Design::                      How folds work inside Emacs.
+@end menu
+
+@node Features
 @section Features
 
-@itemize @bullet
-@item
-Fold all content (frames and notes) between @code{\section@{@}} headlines
-@item
-Fold content between @code{\subsection@{@}} headlines independently
-@item
-Keep section and subsection headlines visible while folding content
-@item
-Toggle individual sections or subsections on or off
-@item
-Navigate between sections and subsections easily
-@item
-Hierarchical folding: folding a section hides all subsections within it
-@item
-Visual indicators for folded sections and subsections
-@item
-Integration with isearch (search reveals folds automatically)
-@item
-Clean overlay management
-@end itemize
-
-@section What is New in Version 2.0
-
-Version 2.0 introduces comprehensive subsection folding support:
+@cindex features
 
 @itemize @bullet
 @item
-Independent subsection folding within sections
+Fold all the content between @code{\section} headlines.
 @item
-New commands for subsection navigation
+Fold the content between @code{\subsection} headlines on their own.
 @item
-Separate visual styling for subsection folds
+Keep every headline visible while its content is hidden.
 @item
-Enhanced toggle command that works with both sections and subsections
+Toggle the fold that holds point with a single key, from the headline
+or from anywhere in the body below it.
 @item
-Improved test coverage with hierarchical folding tests
+Jump to the next or the previous section or subsection.
+@item
+Fold a whole section, subsections included, or fold only the
+subsections (@pxref{Hierarchical Folding}).
+@item
+Tell section folds from subsection folds by their indicators,
+@samp{[...]} and @samp{[...subsection]}.
+@item
+Recognize headlines that have a short title, such as
+@code{\section[Short]@{Long@}} (@pxref{Headlines}).
+@item
+Let incremental search open the fold that holds a match
+(@pxref{Searching}).
 @end itemize
 
-@section Why Use Beamer Section Fold?
+@node Design
+@section Design
 
-When working with large beamer presentations, it can be difficult to navigate
-between different sections and subsections. Beamer Section Fold solves this problem by allowing
-you to:
+@cindex overlays
+@cindex design
+@cindex fold, anatomy of
 
-@itemize @bullet
-@item
-See the overall structure of your presentation at a glance
-@item
-Focus on one section or subsection at a time without distraction
-@item
-Quickly jump between sections and subsections
-@item
-Reduce visual clutter in long presentation files
-@item
-Work with nested structure in a hierarchical manner
-@end itemize
+Folding never changes the text of your file.  A fold is made of
+overlays, which are display instructions that Emacs lays over the text.
+Saving, compiling, and version control see the same file whether it is
+folded or not.
+
+Each fold has a @dfn{marker overlay} on the headline line, which shows
+the indicator at the end of the line.  A fold that has text to hide
+also has a @dfn{content overlay}, which makes that text invisible.  The
+overlays of one fold share a numeric fold ID, and the package finds a
+fold by that ID.  An empty section, where one headline follows another
+at once, has only the marker overlay.
+
+Folds belong to one buffer.  They are not saved with the file, so a
+file opens unfolded.
 
 @node Installation
 @chapter Installation
@@ -135,49 +188,69 @@ Work with nested structure in a hierarchical manner
 @cindex installation
 @cindex setup
 
+@menu
+* Prerequisites::               What you need first.
+* Installing the Package::      Manual, use-package, and straight.el.
+* Installing the Manual::       Making this manual show up in Info.
+@end menu
+
+@node Prerequisites
 @section Prerequisites
 
-Beamer Section Fold requires:
+@cindex prerequisites
+@cindex requirements
 
 @itemize @bullet
 @item
-Emacs 27.1 or later
+Emacs 27.1 or later.
 @item
-A LaTeX mode (either built-in @code{latex-mode} or AUCTeX's @code{LaTeX-mode})
+A LaTeX major mode.  Both the built-in @code{latex-mode} and the
+@code{LaTeX-mode} of AUCTeX work.
 @end itemize
 
-@section Installation Methods
+The package has no other dependencies.
 
-@subsection Manual Installation
+@node Installing the Package
+@section Installing the Package
 
-@enumerate
-@item
-Download @file{beamer-section-fold.el} to a directory in your @code{load-path}.
+@cindex installing the package
+@cindex load-path
+@findex beamer-section-fold-setup
 
-@item
-Add the following to your Emacs initialization file (@file{init.el} or @file{.emacs}):
+@subheading Manual installation
+
+Clone the repository, or download @file{beamer-section-fold.el} into a
+directory of your choice.
+
+@example
+git clone https://github.com/MooersLab/beamer-section-fold.git
+@end example
+
+Then add the following lines to your init file.
 
 @lisp
+(add-to-list 'load-path "/path/to/beamer-section-fold")
 (require 'beamer-section-fold)
 
-;; Automatically enable for beamer documents
-(add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
-(add-hook 'latex-mode-hook 'beamer-section-fold-setup)
+;; Turn the mode on in beamer files only.
+(add-hook 'LaTeX-mode-hook #'beamer-section-fold-setup)
+(add-hook 'latex-mode-hook #'beamer-section-fold-setup)
 @end lisp
-@end enumerate
 
-@subsection Using use-package
+@subheading With use-package
 
-If you use @code{use-package}, add this to your configuration:
+@cindex use-package
 
 @lisp
 (use-package beamer-section-fold
-  :ensure nil  ;; if installing manually
+  :load-path "/path/to/beamer-section-fold"
   :hook ((LaTeX-mode . beamer-section-fold-setup)
          (latex-mode . beamer-section-fold-setup)))
 @end lisp
 
-@subsection Using straight.el
+@subheading With straight.el
+
+@cindex straight.el
 
 @lisp
 (use-package beamer-section-fold
@@ -189,492 +262,571 @@ If you use @code{use-package}, add this to your configuration:
          (latex-mode . beamer-section-fold-setup)))
 @end lisp
 
-@node Usage
-@chapter Usage
+@node Installing the Manual
+@section Installing the Manual
 
-@cindex usage
-@cindex basic usage
+@cindex Info manual, installing
+@cindex install-info
+@cindex dir file
+@vindex Info-directory-list
 
-@section Enabling the Mode
+The repository holds the Texinfo source of this manual,
+@file{beamer-section-fold.texi}, and the Info file that is built from
+it, @file{beamer-section-fold.info}.  Emacs shows a manual in its Info
+browser when two things are true.  The Info file sits in a directory
+that is listed in @code{Info-directory-list}, and the @file{dir} file
+of that directory has an entry for the manual.  The @file{dir} file is
+the front desk of an Info directory.  It lists the manuals that live
+there.
 
-Beamer Section Fold can be enabled in several ways:
+@subheading For one user
 
-@subsection Automatic Activation
-
-The mode automatically activates for beamer documents when you use the setup function:
-
-@lisp
-(add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
-@end lisp
-
-This checks if the document class is @code{beamer} and enables the mode if true.
-
-@subsection Manual Activation
-
-You can also enable the mode manually in any buffer:
+This is the recommended method.  Run the following command in the
+repository.
 
 @example
-M-x beamer-section-fold-mode
+make install-user
 @end example
 
-@section Basic Workflow
+The command copies the Info file to @file{~/.local/share/info} and
+runs @command{install-info}, which adds the entry to the @file{dir}
+file in that directory.  The command creates the @file{dir} file when
+it is missing and leaves the entries of your other manuals alone, so
+several manuals can share the directory.
 
-@subsection Working with Sections
+Then tell Emacs about the directory in your init file.
+
+@lisp
+(with-eval-after-load 'info
+  (add-to-list 'Info-directory-list
+               (expand-file-name "~/.local/share/info")))
+@end lisp
+
+@subheading For all users
+
+@example
+sudo make install
+@end example
+
+This installs the manual under @file{/usr/local/share/info}.  Set
+@code{PREFIX} or @code{INFODIR} on the command line to pick another
+place.
+
+@subheading Without installing
+
+To read the manual straight from the repository, type
+@kbd{C-u C-h i} and give the path to @file{beamer-section-fold.info}.
+
+@subheading Reading the manual
+
+After installation, type @kbd{C-h i}, then @kbd{m}, then
+@kbd{Beamer Section Fold @key{RET}}.  The following form does the same
+from Lisp.
+
+@lisp
+(info "(beamer-section-fold)")
+@end lisp
+
+If the entry does not show up, restart Emacs or check that
+@file{~/.local/share/info/dir} lists the manual.  Run
+@command{make uninstall-user} to remove the manual and its entry.
+
+@node Getting Started
+@chapter Getting Started
+
+@cindex getting started
+@cindex tutorial
+
+@menu
+* Enabling the Mode::           Automatic and manual activation.
+* A First Session::             Fold, move, toggle, unfold.
+* Example Presentation::        A file to practice on.
+@end menu
+
+@node Enabling the Mode
+@section Enabling the Mode
+
+@cindex enabling the mode
+@cindex mode line
+@findex beamer-section-fold-mode
+@findex beamer-section-fold-setup
+
+With the hooks from @ref{Installing the Package} in place, the mode
+turns itself on when you open a LaTeX file whose
+@code{\documentclass} is @code{beamer}.  The mode line then shows
+@samp{BmrFold}.
+
+To turn the mode on by hand in any buffer, type
+@kbd{M-x beamer-section-fold-mode}.  The same command turns it off
+again and removes every fold.
+
+@node A First Session
+@section A First Session
+
+@cindex workflow
+@cindex first session
 
 @enumerate
 @item
-Open a beamer presentation file in Emacs.
+Open a beamer file and check that the mode line shows @samp{BmrFold}.
 
 @item
-The mode should activate automatically (you will see @samp{ BmrFold} in the mode line).
+Type @kbd{C-c s f} to fold every section.  Only the preamble and the
+section headlines remain in view, each followed by @samp{[...]}.
 
 @item
-Use @kbd{C-c s f} to fold all sections.
+Type @kbd{C-c s n} and @kbd{C-c s p} to move from one section headline
+to the next and back.
 
 @item
-Navigate between sections using @kbd{C-c s n} (next) and @kbd{C-c s p} (previous).
+On a headline, type @kbd{C-c s t} to open that section.  Type it again
+to close it.  The key also works from the body of the section.
 
 @item
-Toggle individual sections with @kbd{C-c s t}.
+Type @kbd{C-c s u} to unfold everything.
 
 @item
-Unfold all sections with @kbd{C-c s u}.
+Type @kbd{C-c s s f} to fold only the subsections.  Each subsection
+headline now ends in @samp{[...subsection]}, and the frames that come
+before the first subsection of a section stay in view.
+
+@item
+Type @kbd{C-c s s u} to unfold the subsections.
 @end enumerate
 
-@subsection Working with Subsections
+@node Example Presentation
+@section Example Presentation
 
-@enumerate
-@item
-Use @kbd{C-c s s f} to fold all subsections.
+@cindex example
 
-@item
-Navigate between subsections using @kbd{C-c s s n} (next) and @kbd{C-c s s p} (previous).
-
-@item
-Toggle individual subsections with @kbd{C-c s s t} (or @kbd{C-c s t} when on a subsection line).
-
-@item
-Unfold all subsections with @kbd{C-c s s u}.
-@end enumerate
-
-@section Example
-
-Consider this beamer document:
+Save the following text as @file{example.tex} to try the commands.
 
 @example
 \documentclass@{beamer@}
+\begin@{document@}
 
 \section@{Introduction@}
-\begin@{frame@}
-\frametitle@{Welcome@}
-Content here
+\begin@{frame@}@{Welcome@}
+  Opening remarks.
 \end@{frame@}
 
 \subsection@{Background@}
-\begin@{frame@}
-\frametitle@{Context@}
-Background content
+\begin@{frame@}@{History@}
+  Where the problem came from.
 \end@{frame@}
 
 \subsection@{Motivation@}
-\begin@{frame@}
-\frametitle@{Why@}
-Motivation content
+\begin@{frame@}@{Why it matters@}
+  Why the audience should care.
 \end@{frame@}
 
-\section@{Methods@}
-\begin@{frame@}
-\frametitle@{Our Approach@}
-More content
+\section[Methods]@{Methods and Materials@}
+\begin@{frame@}@{Approach@}
+  What was done.
 \end@{frame@}
+
+\end@{document@}
 @end example
 
-After running @kbd{C-c s f}, you will see:
+After @kbd{C-c s f} the buffer looks like this.
 
 @example
 \documentclass@{beamer@}
+\begin@{document@}
 
 \section@{Introduction@} [...]
-
-\section@{Methods@} [...]
+\section[Methods]@{Methods and Materials@} [...]
 @end example
 
-After unfolding sections (@kbd{C-c s u}) and folding subsections (@kbd{C-c s s f}), you will see:
+After @kbd{C-c s u} and then @kbd{C-c s s f} it looks like this.
 
 @example
 \documentclass@{beamer@}
+\begin@{document@}
 
 \section@{Introduction@}
-\begin@{frame@}
-\frametitle@{Welcome@}
-Content here
+\begin@{frame@}@{Welcome@}
+  Opening remarks.
 \end@{frame@}
 
 \subsection@{Background@} [...subsection]
-
 \subsection@{Motivation@} [...subsection]
-
-\section@{Methods@}
-\begin@{frame@}
-\frametitle@{Our Approach@}
-More content
+\section[Methods]@{Methods and Materials@}
+\begin@{frame@}@{Approach@}
+  What was done.
 \end@{frame@}
+
+\end@{document@}
 @end example
-
-@node Configuration
-@chapter Configuration
-
-@cindex configuration
-@cindex customization
-
-@section Customizing Key Bindings
-
-The default key bindings use the @kbd{C-c s} prefix for sections and @kbd{C-c s s}
-for subsections. You can customize these:
-
-@lisp
-(with-eval-after-load 'beamer-section-fold
-  ;; Change section commands
-  (define-key beamer-section-fold-mode-map (kbd "C-c f") 
-    'beamer-section-fold-all)
-  (define-key beamer-section-fold-mode-map (kbd "C-c u") 
-    'beamer-section-fold-unfold-all)
-  
-  ;; Change subsection commands
-  (define-key beamer-section-fold-mode-map (kbd "C-c C-f") 
-    'beamer-section-fold-subsection-fold-all)
-  (define-key beamer-section-fold-mode-map (kbd "C-c C-u") 
-    'beamer-section-fold-subsection-unfold-all))
-@end lisp
-
-@section Customizing Fold Indicators
-
-@subsection Section Fold Indicator
-
-The default section fold indicator is @samp{ [...]}. You can customize its appearance
-using the @code{beamer-section-fold-face} face:
-
-@lisp
-(custom-set-faces
- '(beamer-section-fold-face ((t (:background "light blue" :extend t)))))
-@end lisp
-
-@subsection Subsection Fold Indicator
-
-The default subsection fold indicator is @samp{ [...subsection]}. You can customize its appearance
-using the @code{beamer-subsection-fold-face} face:
-
-@lisp
-(custom-set-faces
- '(beamer-subsection-fold-face ((t (:background "light gray" :extend t)))))
-@end lisp
-
-@section Disabling Automatic Activation
-
-If you prefer to activate the mode manually, do not add the setup function to hooks:
-
-@lisp
-;; Do not use this if you want manual control
-;; (add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
-@end lisp
 
 @node Commands
 @chapter Commands
 
 @cindex commands
-@cindex keybindings
+@cindex key bindings
 
+All keys live under the @kbd{C-c s} prefix.  Section commands follow
+the prefix directly.  Subsection commands add a second @kbd{s}.
+The keys are active only while the mode is on.
+
+@menu
+* Section Commands::            Keys under @kbd{C-c s}.
+* Subsection Commands::         Keys under @kbd{C-c s s}.
+* The Toggle Command::          One key that folds and unfolds.
+* Mode Commands::               Turning the mode on and off.
+@end menu
+
+@node Section Commands
 @section Section Commands
+
+@cindex sections, folding
+@cindex sections, moving between
 
 @table @kbd
 @item C-c s f
-@findex beamer-section-fold-all
-Fold all sections in the buffer. This collapses all content between
-@code{\section@{@}} commands, leaving only the section headlines visible.
-Note that folding a section also hides all subsections within it.
+@kindex C-c s f
+@deffn Command beamer-section-fold-all
+Fold every section in the buffer.  Existing folds of both kinds are
+removed first, so the result is always one fold per section.  The echo
+area reports how many sections were folded.
+@end deffn
 
 @item C-c s u
-@findex beamer-section-fold-unfold-all
-Unfold all sections in the buffer. This reveals all previously folded content.
+@kindex C-c s u
+@deffn Command beamer-section-fold-unfold-all
+Remove every fold in the buffer, section folds and subsection folds
+alike.
+@end deffn
 
 @item C-c s t
-@findex beamer-section-fold-toggle-at-point
-Toggle the fold state of the section or subsection at point. If the cursor is on a section
-headline, it toggles the section. If on a subsection headline, it toggles the subsection.
-If within a folded region, it will toggle that region.
+@kindex C-c s t
+Toggle the fold that holds point.  @xref{The Toggle Command}.
 
 @item C-c s n
-@findex beamer-section-fold-next-section
-Move to the next section headline.
+@kindex C-c s n
+@deffn Command beamer-section-fold-next-section
+Move point to the next section headline.  When there is none, point
+stays where it is and the echo area says so.
+@end deffn
 
 @item C-c s p
-@findex beamer-section-fold-previous-section
-Move to the previous section headline.
+@kindex C-c s p
+@deffn Command beamer-section-fold-previous-section
+Move point to the previous section headline.  When there is none,
+point stays where it is and the echo area says so.
+@end deffn
 @end table
 
+One more section command has no key.
+
+@deffn Command beamer-section-fold-section-at-point
+Fold the section whose headline is on the current line.  Do nothing on
+any other line, or when the section is already folded.
+@end deffn
+
+@node Subsection Commands
 @section Subsection Commands
+
+@cindex subsections, folding
+@cindex subsections, moving between
 
 @table @kbd
 @item C-c s s f
-@findex beamer-section-fold-subsection-fold-all
-Fold all subsections in the buffer. This collapses all content between
-@code{\subsection@{@}} commands while keeping subsection headlines visible.
-Section folds are preserved.
+@kindex C-c s s f
+@deffn Command beamer-section-fold-subsection-fold-all
+Fold every subsection in the buffer.  Section folds are left as they
+are.
+@end deffn
 
 @item C-c s s u
-@findex beamer-section-fold-subsection-unfold-all
-Unfold all subsections in the buffer. This reveals all previously folded
-subsection content while preserving section folds.
+@kindex C-c s s u
+@deffn Command beamer-section-fold-subsection-unfold-all
+Remove every subsection fold.  Section folds are left as they are.
+@end deffn
 
 @item C-c s s t
-@findex beamer-section-fold-toggle-at-point
-Same as @kbd{C-c s t} - intelligently toggles section or subsection based
-on cursor position.
+@kindex C-c s s t
+Toggle the fold that holds point.  This key runs the same command as
+@kbd{C-c s t}.  @xref{The Toggle Command}.
 
 @item C-c s s n
-@findex beamer-section-fold-next-subsection
-Move to the next subsection headline.
+@kindex C-c s s n
+@deffn Command beamer-section-fold-next-subsection
+Move point to the next subsection headline, in this section or a later
+one.
+@end deffn
 
 @item C-c s s p
-@findex beamer-section-fold-previous-subsection
-Move to the previous subsection headline.
+@kindex C-c s s p
+@deffn Command beamer-section-fold-previous-subsection
+Move point to the previous subsection headline.
+@end deffn
 @end table
 
+@deffn Command beamer-section-fold-subsection-at-point
+Fold the subsection whose headline is on the current line.  This
+command has no key.
+@end deffn
+
+@node The Toggle Command
+@section The Toggle Command
+
+@cindex toggle
+@cindex folding from the body
+
+@deffn Command beamer-section-fold-toggle-at-point
+Fold or unfold the section or subsection that holds point.
+@end deffn
+
+The command decides what to do from where point is.
+
+@enumerate
+@item
+When point is inside hidden text, the fold that hides it is removed.
+
+@item
+Otherwise the command looks for the @dfn{governing headline}.  That is
+the headline on the current line, or else the nearest section or
+subsection headline above point.
+
+@item
+When the governing headline is folded, it is unfolded.  When it is not
+folded, it is folded.
+@end enumerate
+
+As a result, you do not have to move to a headline first.  In the body
+of a subsection the key folds that subsection.  In the frames between a
+section headline and its first subsection the key folds the whole
+section.  Point does not move.  Above the first headline of the file
+the command does nothing.
+
+@node Mode Commands
 @section Mode Commands
 
-@table @kbd
-@item M-x beamer-section-fold-mode
-@findex beamer-section-fold-mode
-Enable or disable the minor mode.
+@cindex minor mode
 
-@item M-x beamer-section-fold-setup
-@findex beamer-section-fold-setup
-Automatically enable the mode if the current buffer is a beamer document.
-@end table
+@deffn Command beamer-section-fold-mode
+Toggle the minor mode in the current buffer.  Turning the mode off
+removes every fold.  With a positive prefix argument the mode is turned
+on, and with a zero or negative one it is turned off.
+@end deffn
 
-@section Interactive Use
+@defun beamer-section-fold-setup
+Turn the mode on when the current buffer is in a LaTeX mode and its
+text has a @code{\documentclass} line that names the @code{beamer}
+class.  Class options, as in @code{\documentclass[aspectratio=169]@{beamer@}},
+do not get in the way.  This function is meant for mode hooks.
+@end defun
 
-All commands can be called interactively using @kbd{M-x} followed by the command name.
-For example:
-
-@example
-M-x beamer-section-fold-all
-M-x beamer-section-fold-subsection-fold-all
-M-x beamer-section-fold-toggle-at-point
-@end example
+To list the keys from inside Emacs, type @kbd{C-h m} while the mode is
+on, or @kbd{C-c s C-h}.
 
 @node Hierarchical Folding
 @chapter Hierarchical Folding
 
 @cindex hierarchical folding
-@cindex nested structure
+@cindex nested folds
+@cindex sections and subsections together
 
-@section Understanding the Hierarchy
-
-Beamer Section Fold treats your presentation as a hierarchical structure:
-
-@itemize @bullet
-@item
-@strong{Sections} are the top level, containing frames and subsections
-@item
-@strong{Subsections} are nested within sections, containing frames
-@end itemize
-
-@section Folding Behavior
-
-@subsection When a Section is Folded
-
-When you fold a section using @kbd{C-c s f} or @kbd{C-c s t}:
+Sections and subsections nest, and so do their folds.  The rules are
+short.
 
 @itemize @bullet
 @item
-All content from the end of the @code{\section@{@}} line to the next @code{\section@{@}}
-(or end of buffer) is hidden
+A section runs from the line after its headline to the next
+@code{\section} headline, or to the end of the buffer.  Its fold hides
+everything in between, subsection headlines included.
+
 @item
-This includes all frames AND all subsections within the section
+A subsection runs from the line after its headline to the next
+@code{\subsection} or @code{\section} headline, or to the end of the
+buffer.
+
 @item
-The section headline remains visible with a @samp{ [...]} indicator
+The two kinds of fold are independent.  Folding the subsections does
+not touch the section folds, and @kbd{C-c s s u} removes the subsection
+folds only.
+
+@item
+@kbd{C-c s f} and @kbd{C-c s u} start from a clean slate.  Both remove
+the folds of both kinds first.
 @end itemize
 
-@subsection When a Subsection is Folded
+@subheading Two common views
 
-When you fold a subsection using @kbd{C-c s s f} or @kbd{C-c s s t}:
+@cindex outline view
+@cindex detailed outline view
 
-@itemize @bullet
-@item
-Only the content from the end of the @code{\subsection@{@}} line to the next
-@code{\subsection@{@}} or @code{\section@{@}} is hidden
-@item
-Other subsections in the same section remain visible (unless also folded)
-@item
-The subsection headline remains visible with a @samp{ [...subsection]} indicator
-@end itemize
+For a top-level outline, type @kbd{C-c s f}.  You see one line per
+section.
 
-@section Common Workflows
+For a detailed outline, type @kbd{C-c s u} and then @kbd{C-c s s f}.
+You see every section headline, every subsection headline, and the
+frames that belong to a section but to none of its subsections.
 
-@subsection Workflow 1: Overview then Detail
+@subheading Working on one subsection
 
 @enumerate
 @item
-Fold all sections to see the presentation outline: @kbd{C-c s f}
+Type @kbd{C-c s s f} to fold all subsections.
 @item
-Navigate to a section of interest: @kbd{C-c s n} or @kbd{C-c s p}
+Move to the subsection with @kbd{C-c s s n}.
 @item
-Unfold that section to see subsections: @kbd{C-c s t}
+Type @kbd{C-c s t} to open it.
 @item
-Work on individual subsections, folding/unfolding as needed
+Edit, then type @kbd{C-c s t} again from anywhere in its body to
+close it.
 @end enumerate
 
-@subsection Workflow 2: Focus on Subsections
+@subheading Mixing the two
 
-@enumerate
-@item
-Keep sections unfolded
-@item
-Fold all subsections: @kbd{C-c s s f}
-@item
-Navigate between subsections: @kbd{C-c s s n} or @kbd{C-c s s p}
-@item
-Toggle subsections to work on them: @kbd{C-c s s t}
-@end enumerate
+You can fold the sections that are finished and show the subsections of
+the one you are working on.  Type @kbd{C-c s s f}, and then use
+@kbd{M-x beamer-section-fold-section-at-point} on the headline of each
+finished section.  A section fold laid over folded subsections hides
+them all.
 
-@subsection Workflow 3: Mixed Approach
+@node Headlines
+@chapter Headlines
 
-@enumerate
-@item
-Fold sections you are not working on
-@item
-Unfold the current section
-@item
-Fold subsections within the current section for overview
-@item
-Unfold specific subsections as needed
-@end enumerate
+@cindex headlines
+@cindex short titles
+@cindex optional argument
+@cindex starred sections
+@cindex commented headlines
 
-@section Example Scenarios
+A line is a headline when it starts with @code{\section} or
+@code{\subsection}, an optional short title in brackets, and an opening
+brace.  Spaces and tabs may come before the command.  The title must
+close on the same line.
 
-@subsection Scenario: Large Presentation
+@multitable @columnfractions .55 .45
+@headitem Line @tab Treated as
+@item @code{\section@{Results@}} @tab section headline
+@item @code{@ @ \subsection@{Data@}} @tab subsection headline
+@item @code{\section[Short]@{A Long Title@}} @tab section headline
+@item @code{\section@{The \textbf@{main@} idea@}} @tab section headline
+@item @code{\section*@{Unnumbered@}} @tab ordinary text
+@item @code{% \section@{Old@}} @tab ordinary text
+@item @code{\subsubsection@{Detail@}} @tab ordinary text
+@item @code{\section@{A title that} (brace closed on a later line) @tab ordinary text
+@end multitable
 
-You have a presentation with 10 sections, each containing 3-5 subsections:
+Starred headlines are not folded.  A line of ordinary text belongs to
+the fold of the headline above it.
 
-@enumerate
-@item
-Start by folding all sections: @kbd{C-c s f}
-@item
-You can now see all 10 section headings clearly
-@item
-Navigate to Section 5: @kbd{C-c s n} (press repeatedly)
-@item
-Unfold Section 5: @kbd{C-c s t}
-@item
-Now fold all subsections in Section 5: @kbd{C-c s s f}
-@item
-Work on individual subsections by toggling them
-@end enumerate
+A headline on the last line of a buffer that has no final newline is
+recognized and gets an empty fold.
 
-@subsection Scenario: Restructuring
+@node Searching
+@chapter Searching
 
-You need to reorganize subsections between sections:
+@cindex isearch
+@cindex incremental search
+@cindex searching hidden text
 
-@enumerate
-@item
-Fold all subsections: @kbd{C-c s s f}
-@item
-You can now see all section and subsection headings
-@item
-Cut and paste subsection blocks as needed
-@item
-Unfold to verify content after reorganization
-@end enumerate
+Incremental search looks inside folds.  When @kbd{C-s} or @kbd{C-r}
+reaches a match in hidden text, Emacs opens the fold for as long as the
+match is current.  If you end the search there, the fold is removed for
+good, together with its indicator.  If you move on to a match somewhere
+else or quit the search, the fold closes again.
 
-@node Testing
-@chapter Testing
+@node Customization
+@chapter Customization
 
-@cindex testing
-@cindex test suite
+@cindex customization
+@cindex configuration
 
-Beamer Section Fold includes a comprehensive test suite using Emacs Lisp Regression
-Testing (ERT).
+The package has one customization group, @code{beamer-section-fold}.
+Type @kbd{M-x customize-group @key{RET} beamer-section-fold @key{RET}}
+to see it.
 
-@section Running Tests
+@menu
+* Key Bindings::                Choosing your own keys.
+* Faces::                       Changing the look of the indicators.
+* Activation::                  Deciding where the mode turns on.
+@end menu
 
-@subsection Running All Tests
+@node Key Bindings
+@section Key Bindings
 
-To run all tests interactively:
+@cindex key bindings, changing
+@cindex prefix key
+
+@defvar beamer-section-fold-mode-map
+The keymap of the mode.  It holds the @kbd{C-c s} bindings that are
+listed in @ref{Commands}.
+@end defvar
+
+Add or change bindings after the package has loaded.  The following
+lines put the most used commands on function keys.
 
 @lisp
-(load-file "beamer-section-fold-test.el")
-(ert-run-tests-interactively "^beamer-section-fold-test-")
+(with-eval-after-load 'beamer-section-fold
+  (define-key beamer-section-fold-mode-map (kbd "<f7>")
+    #'beamer-section-fold-toggle-at-point)
+  (define-key beamer-section-fold-mode-map (kbd "<f8>")
+    #'beamer-section-fold-all)
+  (define-key beamer-section-fold-mode-map (kbd "<f9>")
+    #'beamer-section-fold-unfold-all))
 @end lisp
 
-Or use the provided convenience function:
+The @kbd{C-c s} prefix is in the range that Emacs sets aside for your
+own bindings.  If you already use @kbd{C-c s} for something else,
+remove the default bindings and choose another prefix.
 
 @lisp
-M-x beamer-section-fold-test-run-all
+(with-eval-after-load 'beamer-section-fold
+  (define-key beamer-section-fold-mode-map (kbd "C-c s") nil)
+  (define-key beamer-section-fold-mode-map (kbd "C-c C-x f")
+    #'beamer-section-fold-all))
 @end lisp
 
-@subsection Running Specific Tests
+@node Faces
+@section Faces
 
-You can run individual tests:
+@cindex faces
+@cindex fold indicators
+@cindex indicators, appearance of
+
+@deffn Face beamer-section-fold-face
+The face of the section indicator, @samp{[...]}.  It inherits from
+@code{region} by default.
+@end deffn
+
+@deffn Face beamer-subsection-fold-face
+The face of the subsection indicator, @samp{[...subsection]}.  It
+inherits from @code{shadow} by default.
+@end deffn
+
+Change a face with @kbd{M-x customize-face}, or from Lisp.
 
 @lisp
-(ert-run-tests-interactively 
-  'beamer-section-fold-test-toggle-fold-on-section-line)
+(set-face-attribute 'beamer-section-fold-face nil
+                    :background "light blue" :weight 'bold)
+(set-face-attribute 'beamer-subsection-fold-face nil
+                    :foreground "dim gray" :slant 'italic)
 @end lisp
 
-@subsection Running from Command Line
+@node Activation
+@section Activation
 
-For continuous integration or batch testing:
+@cindex activation
+@cindex hooks
 
-@example
-emacs -batch -l ert -l beamer-section-fold.el \
-      -l beamer-section-fold-test.el \
-      -f ert-run-tests-batch-and-exit
-@end example
+To use the mode in beamer files only, put
+@code{beamer-section-fold-setup} on the LaTeX mode hooks
+(@pxref{Installing the Package}).
 
-@section Test Coverage
+To use the mode in every LaTeX file, put the mode itself on the hooks.
 
-The test suite includes over 60 tests covering:
+@lisp
+(add-hook 'LaTeX-mode-hook #'beamer-section-fold-mode)
+(add-hook 'latex-mode-hook #'beamer-section-fold-mode)
+@end lisp
 
-@itemize @bullet
-@item
-Unit tests for finding section bounds
-@item
-Unit tests for finding subsection bounds
-@item
-Unit tests for creating and managing folds
-@item
-Unit tests for toggling functionality (sections and subsections)
-@item
-Unit tests for navigation (sections and subsections)
-@item
-Integration tests for hierarchical folding
-@item
-Integration tests for complex scenarios
-@item
-Edge case testing
-@item
-Performance tests with large documents
-@end itemize
-
-@section New Tests in Version 2.0
-
-Version 2.0 adds extensive subsection testing:
-
-@itemize @bullet
-@item
-Subsection boundary detection
-@item
-Subsection folding and unfolding
-@item
-Hierarchical interaction between sections and subsections
-@item
-Mixed folding scenarios
-@item
-Subsection navigation
-@item
-Toggle behavior on subsection lines
-@end itemize
+To turn the mode on by hand only, leave both hooks alone and type
+@kbd{M-x beamer-section-fold-mode} when you want it.
 
 @node Troubleshooting
 @chapter Troubleshooting
@@ -682,198 +834,173 @@ Toggle behavior on subsection lines
 @cindex troubleshooting
 @cindex problems
 
-@section Mode Not Activating
+@table @asis
+@item The mode does not turn on by itself.
+@cindex mode does not activate
+Check that @code{beamer-section-fold-setup} is on the hook of the LaTeX
+mode that you use.  Type @kbd{C-h v LaTeX-mode-hook @key{RET}} to look.
+Check also that the file has a @code{\documentclass} line that names
+@code{beamer}.  A file that is pulled in by @code{\input} has no such
+line, so turn the mode on by hand there, or add a file-local variable.
 
-@strong{Problem:} The mode does not activate when opening a beamer file.
+@example
+% Local Variables:
+% eval: (beamer-section-fold-mode 1)
+% End:
+@end example
 
-@strong{Solution:}
-@enumerate
-@item
-Check that you have added the setup function to the appropriate hook:
-@lisp
-(add-hook 'LaTeX-mode-hook 'beamer-section-fold-setup)
-@end lisp
+@item A headline is not folded.
+@cindex headline not recognized
+Compare the line with the table in @ref{Headlines}.  The usual causes
+are a starred command, a title whose closing brace is on a later line,
+and text before the command on the same line.
 
-@item
-Verify your document has @code{\documentclass@{beamer@}} near the beginning.
+@item The keys do nothing.
+@cindex keys do not work
+Look for @samp{BmrFold} in the mode line.  If it is there, another
+minor mode may have taken @kbd{C-c s}.  Type @kbd{C-h k C-c s f} to see
+what the key runs, and rebind if needed (@pxref{Key Bindings}).
 
-@item
-Manually enable with @kbd{M-x beamer-section-fold-mode}.
-@end enumerate
+@item Folding the subsections hides too little.
+The frames between a section headline and its first subsection belong
+to the section and to no subsection.  They stay in view after
+@kbd{C-c s s f}.  Fold the section to hide them.
 
-@section Folding Not Working
+@item The indicator is hard to see.
+@cindex indicator not visible
+Some themes give @code{region} or @code{shadow} very little contrast.
+Change the faces (@pxref{Faces}).
 
-@strong{Problem:} Running @kbd{C-c s f} does nothing.
+@item The folds are gone after reopening the file.
+Folds are not saved with the file.  @xref{Design}.
 
-@strong{Solution:}
-@enumerate
-@item
-Ensure the mode is enabled (check for @samp{ BmrFold} in the mode line).
+@item Another folding package is active.
+@cindex other folding packages
+Outline minor mode, TeX-fold mode, and Beamer Section Fold all hide
+text with overlays and can be used together.  Each one opens only the
+folds that it made.  If text stays hidden after @kbd{C-c s u}, another
+package is hiding it.
+@end table
 
-@item
-Use the diagnostic function:
-@lisp
-(defun beamer-section-fold-debug-status ()
-  (interactive)
-  (message "Mode enabled: %s | Overlays: %d"
-           beamer-section-fold-mode
-           (length beamer-section-fold-overlays)))
-@end lisp
+@node Development
+@chapter Development
 
-@item
-If the mode is not enabled, run @kbd{M-x beamer-section-fold-mode}.
-@end enumerate
-
-@section Toggle Not Working on Section Line
-
-@strong{Problem:} @kbd{C-c s t} does not toggle when cursor is on a section headline.
-
-@strong{Solution:} This was a known bug in version 1.0 that has been fixed. Make sure you have
-version 2.0 or later with the updated @code{beamer-section-fold-toggle-at-point}
-function.
-
-@section Subsections Not Folding Independently
-
-@strong{Problem:} When I fold a subsection, the whole section gets folded.
-
-@strong{Solution:} Make sure you are using the subsection-specific commands:
-@itemize @bullet
-@item
-Use @kbd{C-c s s f} to fold all subsections
-@item
-Use @kbd{C-c s s t} on a subsection line to toggle just that subsection
-@item
-The generic toggle @kbd{C-c s t} will detect whether you are on a section or subsection line
-@end itemize
-
-@section Sections Not Found
-
-@strong{Problem:} The package reports no sections found.
-
-@strong{Solution:}
-@enumerate
-@item
-Verify your sections use the standard format: @code{\section@{Title@}} or @code{\subsection@{Title@}}
-
-@item
-Starred sections (@code{\section*@{@}}) are intentionally not folded.
-@item
-Headlines with an optional short title, such as
-@code{\section[Short]@{Long@}}, are folded like any other headline.
-
-@item
-Check for unusual whitespace or formatting around section commands.
-@end enumerate
-
-@section Visual Indicators Not Showing
-
-@strong{Problem:} Cannot see the fold indicators after folding.
-
-@strong{Solution:}
-@enumerate
-@item
-Check that your Emacs theme supports the @code{region} and @code{shadow} faces.
-
-@item
-Customize the fold faces to use more visible colors:
-@lisp
-(custom-set-faces
- '(beamer-section-fold-face ((t (:background "yellow" :foreground "black"))))
- '(beamer-subsection-fold-face ((t (:background "light gray")))))
-@end lisp
-@end enumerate
-
-@node Contributing
-@chapter Contributing
-
-@cindex contributing
 @cindex development
 
-Contributions to Beamer Section Fold are welcome!
+@menu
+* Running the Tests::           The ERT test suite.
+* Quality Checks::              Linting, formatting, spelling, and links.
+* Contributing::                Reporting bugs and sending patches.
+@end menu
 
-@section Reporting Bugs
+@node Running the Tests
+@section Running the Tests
 
-When reporting bugs, please include:
+@cindex tests
+@cindex ERT
+@findex beamer-section-fold-test-run-all
 
-@itemize @bullet
-@item
-Emacs version (@kbd{M-x emacs-version})
-@item
-Beamer Section Fold version (check the file header)
-@item
-Steps to reproduce the issue
-@item
-Expected behavior
-@item
-Actual behavior
-@item
-Minimal example beamer document that demonstrates the problem
-@item
-Whether the issue involves sections, subsections, or both
-@end itemize
+The tests are written with ERT and live in
+@file{beamer-section-fold-test.el}.  They cover headline recognition,
+fold bookkeeping, section and subsection folding, the toggle command,
+navigation, incremental search, messages, the key map, and large
+files.
 
-@section Submitting Patches
+From a shell in the repository, run the following command.
 
-@enumerate
-@item
-Fork the repository on GitHub.
+@example
+make test
+@end example
 
-@item
-Create a feature branch: @code{git checkout -b my-new-feature}
+From inside Emacs, load the two files and run the tests.
 
-@item
-Make your changes, including tests for new functionality.
+@example
+M-x load-file @key{RET} beamer-section-fold.el @key{RET}
+M-x load-file @key{RET} beamer-section-fold-test.el @key{RET}
+M-x beamer-section-fold-test-run-all @key{RET}
+@end example
 
-@item
-Run the test suite to ensure all tests pass.
+To run a subset, type @kbd{M-x ert} and give a regular expression such
+as @samp{^beamer-section-fold-test-toggle}.
 
-@item
-Commit your changes: @code{git commit -am 'Add some feature'}
+@node Quality Checks
+@section Quality Checks
 
-@item
-Push to the branch: @code{git push origin my-new-feature}
+@cindex linting
+@cindex checkdoc
+@cindex byte compilation
+@cindex spell check
+@cindex link check
 
-@item
-Submit a pull request.
-@end enumerate
+The @file{Makefile} gathers the checks that a change should pass.
 
-@section Coding Style
+@table @command
+@item make compile
+Byte-compile both Lisp files and treat every warning as an error.
+Emacs Lisp has no separate type checker.  The byte compiler is the
+nearest thing, because it reports calls with the wrong number of
+arguments, unknown functions, and unused variables.
 
-@itemize @bullet
-@item
-Follow standard Emacs Lisp conventions.
-@item
-Include docstrings for all functions.
-@item
-Add tests for new functionality.
-@item
-Keep lines under 80 characters when possible.
-@item
-Use @code{lexical-binding: t} in file headers.
-@item
-Use helper functions to avoid code duplication between section and subsection operations.
-@end itemize
+@item make lint
+Run @code{checkdoc} on both Lisp files, and run @code{package-lint} and
+@code{relint} when they are installed.
 
-@section Testing Guidelines
+@item make format-check
+Check that both Lisp files are indented the way Emacs indents them and
+have no trailing white space.  @command{make format} fixes them.
 
-When adding new features:
+@item make spell
+Check the spelling of the documentation with @command{codespell}.
 
-@enumerate
-@item
-Add unit tests for the core functionality
-@item
-Add integration tests for interaction with existing features
-@item
-Add edge case tests
-@item
-Ensure all existing tests still pass
-@item
-Document expected behavior in test docstrings
-@end enumerate
+@item make linkcheck
+Check that every local file that the documentation links to exists, and
+that every web address answers.
 
-@node Index
-@unnumbered Index
+@item make verify
+Build the manual and fail on any Texinfo warning.
+
+@item make check
+Run all of the above and the tests.
+@end table
+
+@node Contributing
+@section Contributing
+
+@cindex contributing
+@cindex bugs, reporting
+
+Report bugs at
+@url{https://github.com/MooersLab/beamer-section-fold/issues}.  Please
+give your Emacs version, the LaTeX mode that you use, a small beamer
+file that shows the problem, and what you expected to happen.
+
+To send a change, fork the repository, make the change on a branch, add
+tests for it, run @command{make check}, and open a pull request.  The
+file @file{CONTRIBUTING.md} in the repository has the details.
+
+The code follows the usual Emacs Lisp conventions.  Public names start
+with @code{beamer-section-fold-}, private names with
+@code{beamer-section-fold--}, every function has a documentation
+string, and the files use lexical binding.
+
+@node GNU Free Documentation License
+@appendix GNU Free Documentation License
+
+@include doc/fdl-1.3.texi
+
+@node Concept Index
+@unnumbered Concept Index
 
 @printindex cp
+
+@node Command and Variable Index
+@unnumbered Command and Variable Index
+
+@printindex fn
+
+@node Key Index
+@unnumbered Key Index
+
+@printindex ky
 
 @bye

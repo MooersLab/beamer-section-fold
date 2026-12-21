@@ -1,21 +1,37 @@
 ;;; beamer-section-fold.el --- Fold beamer frames by section and subsection -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2024 Blaine Mooers
+;; Copyright (C) 2024-2026 Blaine Mooers
 
-;; Author: Blaine Mooers
-;; Version: 2.0.1
+;; Author: Blaine Mooers <blaine-mooers@ou.edu>
+;; Maintainer: Blaine Mooers <blaine-mooers@ou.edu>
+;; Version: 2.0.2
 ;; Package-Requires: ((emacs "27.1"))
 ;; Keywords: tex, convenience
 ;; URL: https://github.com/MooersLab/beamer-section-fold
+;; SPDX-License-Identifier: GPL-3.0-or-later
+
+;; This file is not part of GNU Emacs.
+
+;; This program is free software: you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 ;;; Commentary:
 
 ;; This package provides folding capabilities for beamer presentations
 ;; based on \section{} and \subsection{} headlines.  Headlines with an
 ;; optional short title, such as \section[Short]{Long}, are recognized
-;; too.  It folds all content
-;; (frames and notes) between section and subsection headlines while keeping
-;; the headlines visible.
+;; too.  It folds all content (frames and notes) between section and
+;; subsection headlines while keeping the headlines visible.
 
 ;; Usage:
 ;;   M-x beamer-section-fold-mode to enable the minor mode
@@ -59,27 +75,38 @@
   :group 'beamer-section-fold)
 
 ;;; Headline patterns
+;;
+;; A fold type is the symbol `section' or the symbol `subsection'.
 
 (defconst beamer-section-fold--short-title-regexp
   "\\(?:\\[[^]\n]*\\]\\)?"
   "Regexp matching the optional short title of a headline.
 The short title is the bracketed argument in \\section[Short]{Long}.")
 
+(defun beamer-section-fold--headline-regexp (command-regexp)
+  "Return a regexp matching the start of a headline.
+COMMAND-REGEXP matches the name of the LaTeX command without its
+backslash.  The match ends just after the brace that opens the title."
+  (concat "^[ \t]*\\\\" command-regexp
+          beamer-section-fold--short-title-regexp "{"))
+
 (defconst beamer-section-fold--section-regexp
-  (concat "^[ \t]*\\\\section" beamer-section-fold--short-title-regexp "{")
-  "Regexp matching the start of a \\section headline.
-The match ends just after the brace that opens the title.")
+  (beamer-section-fold--headline-regexp "section")
+  "Regexp matching the start of a \\section headline.")
 
 (defconst beamer-section-fold--subsection-regexp
-  (concat "^[ \t]*\\\\subsection" beamer-section-fold--short-title-regexp "{")
-  "Regexp matching the start of a \\subsection headline.
-The match ends just after the brace that opens the title.")
+  (beamer-section-fold--headline-regexp "subsection")
+  "Regexp matching the start of a \\subsection headline.")
 
 (defconst beamer-section-fold--any-headline-regexp
-  (concat "^[ \t]*\\\\\\(?:sub\\)?section"
-          beamer-section-fold--short-title-regexp "{")
-  "Regexp matching the start of a \\section or \\subsection headline.
-The match ends just after the brace that opens the title.")
+  (beamer-section-fold--headline-regexp "\\(?:sub\\)?section")
+  "Regexp matching the start of a \\section or \\subsection headline.")
+
+(defun beamer-section-fold--regexp-for (fold-type)
+  "Return the regexp matching the headlines of FOLD-TYPE."
+  (if (eq fold-type 'subsection)
+      beamer-section-fold--subsection-regexp
+    beamer-section-fold--section-regexp))
 
 ;;; Overlay bookkeeping
 ;;
@@ -150,6 +177,12 @@ the marker overlay of the same fold."
                                 (if hide 'beamer-section-fold nil))))
     ov))
 
+(defun beamer-section-fold--indicator (fold-type)
+  "Return the propertized fold indicator for FOLD-TYPE."
+  (if (eq fold-type 'subsection)
+      (propertize " [...subsection]" 'face 'beamer-subsection-fold-face)
+    (propertize " [...]" 'face 'beamer-section-fold-face)))
+
 (defun beamer-section-fold--make-marker-overlay (start end fold-type fold-id)
   "Show the fold indicator after the headline and return the new overlay.
 START and END are the two ends of the headline line.  FOLD-TYPE is
@@ -157,12 +190,8 @@ START and END are the two ends of the headline line.  FOLD-TYPE is
 overlay of the same fold."
   ;; The last argument makes text typed at the end of the headline join
   ;; the overlay, so the indicator stays at the end of the line.
-  (let ((ov (make-overlay start end nil nil t))
-        (indicator (if (eq fold-type 'subsection)
-                       (propertize " [...subsection]"
-                                   'face 'beamer-subsection-fold-face)
-                     (propertize " [...]" 'face 'beamer-section-fold-face))))
-    (overlay-put ov 'after-string indicator)
+  (let ((ov (make-overlay start end nil nil t)))
+    (overlay-put ov 'after-string (beamer-section-fold--indicator fold-type))
     (overlay-put ov 'beamer-section-fold-marker t)
     (overlay-put ov 'beamer-fold-type fold-type)
     (overlay-put ov 'beamer-fold-id fold-id)
@@ -180,27 +209,23 @@ FOLD-START is then the end of the headline line itself."
       (forward-line -1))
     (cons (line-beginning-position) (line-end-position))))
 
-(defun beamer-section-fold--create-fold (start end _title &optional is-subsection)
-  "Create a fold overlay from START to END.
-If IS-SUBSECTION is non-nil, use subsection styling.
-_TITLE is ignored; it is kept so that existing callers still work.
-For empty sections (where START equals END), only a marker overlay is created.
+(defun beamer-section-fold--create-fold (start end fold-type)
+  "Create a fold of FOLD-TYPE that hides the text from START to END.
+An empty fold, where START equals END, gets a marker overlay only.
+Do nothing when END is before START.
 Return the content overlay, or nil when none was created."
   (when (>= end start)
-    (let ((fold-type (if is-subsection 'subsection 'section))
-          (fold-id (beamer-section-fold--generate-fold-id))
-          (headline (beamer-section-fold--headline-line-before start))
-          (content-ov nil)
-          (marker-ov nil))
-      (when (> end start)
-        (setq content-ov (beamer-section-fold--make-content-overlay
-                          start end fold-type fold-id))
-        (push content-ov beamer-section-fold-overlays))
-      (setq marker-ov (beamer-section-fold--make-marker-overlay
+    (let* ((fold-id (beamer-section-fold--generate-fold-id))
+           (headline (beamer-section-fold--headline-line-before start))
+           (marker-ov (beamer-section-fold--make-marker-overlay
                        (car headline) (cdr headline) fold-type fold-id))
+           (content-ov (and (> end start)
+                            (beamer-section-fold--make-content-overlay
+                             start end fold-type fold-id))))
       (when content-ov
         (overlay-put marker-ov 'beamer-content-overlay content-ov)
-        (overlay-put content-ov 'beamer-marker-overlay marker-ov))
+        (overlay-put content-ov 'beamer-marker-overlay marker-ov)
+        (push content-ov beamer-section-fold-overlays))
       (push marker-ov beamer-section-fold-overlays)
       content-ov)))
 
@@ -247,22 +272,26 @@ Return nil when the line has no closing brace."
       (when title-end
         (buffer-substring-no-properties title-start title-end)))))
 
-(defun beamer-section-fold--find-bounds (headline-regexp end-regexp)
-  "Find the bounds of the headline at point.
-HEADLINE-REGEXP matches the kind of headline wanted.  END-REGEXP
-matches any headline that ends the fold.
-Return (START END TITLE), or nil when the current line does not match."
+(defun beamer-section-fold--find-bounds (fold-type)
+  "Find the bounds of the headline of FOLD-TYPE at point.
+A section ends at the next section.  A subsection ends at the next
+section or subsection.  Either ends at the end of the buffer when no
+such headline follows.
+Return (START END TITLE), or nil when the current line is not a
+headline of FOLD-TYPE.  START is just after the headline line and END
+is the start of the headline line that ends the fold."
   (save-excursion
     (beginning-of-line)
-    (when (looking-at headline-regexp)
+    (when (looking-at (beamer-section-fold--regexp-for fold-type))
       (let ((title (beamer-section-fold--title-from (match-end 0)))
-            fold-start)
+            (end-regexp (if (eq fold-type 'subsection)
+                            beamer-section-fold--any-headline-regexp
+                          beamer-section-fold--section-regexp)))
         (when title
           ;; On a last line with no final newline this stops at the end
           ;; of the buffer, which gives an empty fold.
           (forward-line 1)
-          (setq fold-start (point))
-          (list fold-start
+          (list (point)
                 (if (re-search-forward end-regexp nil t)
                     (line-beginning-position)
                   (point-max))
@@ -271,45 +300,34 @@ Return (START END TITLE), or nil when the current line does not match."
 (defun beamer-section-fold--find-section-bounds ()
   "Find the bounds of the section at point.
 Return (START END TITLE), or nil when point is not on a section line.
-START is just after the section line, END is the start of the next
-section line or the end of the buffer, and TITLE is the section title."
-  (beamer-section-fold--find-bounds beamer-section-fold--section-regexp
-                                    beamer-section-fold--section-regexp))
+See `beamer-section-fold--find-bounds'."
+  (beamer-section-fold--find-bounds 'section))
 
 (defun beamer-section-fold--find-subsection-bounds ()
   "Find the bounds of the subsection at point.
 Return (START END TITLE), or nil when point is not on a subsection line.
-START is just after the subsection line, END is the start of the next
-subsection or section line or the end of the buffer, and TITLE is the
-subsection title."
-  (beamer-section-fold--find-bounds beamer-section-fold--subsection-regexp
-                                    beamer-section-fold--any-headline-regexp))
+See `beamer-section-fold--find-bounds'."
+  (beamer-section-fold--find-bounds 'subsection))
 
 ;;; Folding and unfolding
 
 (defun beamer-section-fold--fold-at-point (fold-type)
   "Fold the headline of FOLD-TYPE at point.
-FOLD-TYPE is `section' or `subsection'.
 Do nothing when the headline is already folded.
 Return non-nil when a fold was created."
-  (let* ((is-subsection (eq fold-type 'subsection))
-         (bounds (if is-subsection
-                     (beamer-section-fold--find-subsection-bounds)
-                   (beamer-section-fold--find-section-bounds))))
+  (let ((bounds (beamer-section-fold--find-bounds fold-type)))
     (when (and bounds
                (not (beamer-section-fold--find-fold-at-line)))
-      (let ((start (nth 0 bounds))
-            (end (nth 1 bounds))
-            (title (nth 2 bounds)))
-        (beamer-section-fold--create-fold start end title is-subsection)
+      (pcase-let ((`(,start ,end ,title) bounds))
+        (beamer-section-fold--create-fold start end fold-type)
         (message "Folded %s: %s" fold-type title)))))
 
-(defun beamer-section-fold--fold-every (fold-type headline-regexp)
-  "Fold every headline of FOLD-TYPE in the buffer and report the count.
-HEADLINE-REGEXP matches the headlines of that type."
+(defun beamer-section-fold--fold-every (fold-type)
+  "Fold every headline of FOLD-TYPE in the buffer and report the count."
   (save-excursion
     (goto-char (point-min))
-    (let ((count 0))
+    (let ((headline-regexp (beamer-section-fold--regexp-for fold-type))
+          (count 0))
       (while (re-search-forward headline-regexp nil t)
         (beginning-of-line)
         (when (beamer-section-fold--fold-at-point fold-type)
@@ -326,8 +344,7 @@ HEADLINE-REGEXP matches the headlines of that type."
   "Fold all beamer sections in the buffer."
   (interactive)
   (beamer-section-fold--clear-all)
-  (beamer-section-fold--fold-every 'section
-                                   beamer-section-fold--section-regexp))
+  (beamer-section-fold--fold-every 'section))
 
 (defun beamer-section-fold-unfold-all ()
   "Unfold all beamer sections in the buffer."
@@ -343,8 +360,7 @@ HEADLINE-REGEXP matches the headlines of that type."
   "Fold all beamer subsections in the buffer."
   (interactive)
   (beamer-section-fold--delete-subsection-folds)
-  (beamer-section-fold--fold-every 'subsection
-                                   beamer-section-fold--subsection-regexp))
+  (beamer-section-fold--fold-every 'subsection))
 
 (defun beamer-section-fold-subsection-unfold-all ()
   "Unfold all beamer subsections in the buffer."
@@ -459,17 +475,17 @@ If already at the first subsection, stay at current position."
 (defvar beamer-section-fold-mode-map
   (let ((map (make-sparse-keymap)))
     ;; Section commands
-    (define-key map (kbd "C-c s f") 'beamer-section-fold-all)
-    (define-key map (kbd "C-c s u") 'beamer-section-fold-unfold-all)
-    (define-key map (kbd "C-c s t") 'beamer-section-fold-toggle-at-point)
-    (define-key map (kbd "C-c s n") 'beamer-section-fold-next-section)
-    (define-key map (kbd "C-c s p") 'beamer-section-fold-previous-section)
+    (define-key map (kbd "C-c s f") #'beamer-section-fold-all)
+    (define-key map (kbd "C-c s u") #'beamer-section-fold-unfold-all)
+    (define-key map (kbd "C-c s t") #'beamer-section-fold-toggle-at-point)
+    (define-key map (kbd "C-c s n") #'beamer-section-fold-next-section)
+    (define-key map (kbd "C-c s p") #'beamer-section-fold-previous-section)
     ;; Subsection commands
-    (define-key map (kbd "C-c s s f") 'beamer-section-fold-subsection-fold-all)
-    (define-key map (kbd "C-c s s u") 'beamer-section-fold-subsection-unfold-all)
-    (define-key map (kbd "C-c s s t") 'beamer-section-fold-toggle-at-point)
-    (define-key map (kbd "C-c s s n") 'beamer-section-fold-next-subsection)
-    (define-key map (kbd "C-c s s p") 'beamer-section-fold-previous-subsection)
+    (define-key map (kbd "C-c s s f") #'beamer-section-fold-subsection-fold-all)
+    (define-key map (kbd "C-c s s u") #'beamer-section-fold-subsection-unfold-all)
+    (define-key map (kbd "C-c s s t") #'beamer-section-fold-toggle-at-point)
+    (define-key map (kbd "C-c s s n") #'beamer-section-fold-next-subsection)
+    (define-key map (kbd "C-c s s p") #'beamer-section-fold-previous-subsection)
     map)
   "Keymap for `beamer-section-fold-mode'.")
 

@@ -1,0 +1,16 @@
+*.elc
+.DS_Store
+*.aux
+*.cp
+*.cps
+*.fn
+*.fns
+*.ky
+*.kys
+*.log
+*.pg
+*.toc
+*.tp
+*.vr
+*.vrs
+__pycache__/

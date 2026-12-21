@@ -20,7 +20,7 @@ Beamer Section Fold is an Emacs minor mode that provides hierarchical folding ca
 | File | Description |
 |------|-------------|
 | `beamer-section-fold.el` | Main package (v2.0) |
-| `beamer-section-fold-test.el` | Test suite (60+ tests) |
+| `beamer-section-fold-test.el` | Test suite (112 tests) |
 | `beamer-section-fold.texi` | Texinfo documentation source |
 | `beamer-section-fold-documentation.org` | Org-mode documentation |
 | `Makefile` | Build automation |
@@ -150,7 +150,7 @@ Or browse from the main Info directory with `C-h i`.
 
 ## Running the Test Suite
 
-The package includes a comprehensive test suite with 60+ tests.
+The package includes a comprehensive test suite with 112 tests.
 
 ### Interactive Testing
 
@@ -189,8 +189,10 @@ The Makefile provides several useful targets:
 | `make install` | Install system-wide (requires sudo) |
 | `make install-user` | Install to user directory |
 | `make uninstall` | Remove from system |
+| `make uninstall-user` | Remove from user directory |
 | `make test` | Run the test suite |
-| `make verify` | Verify the Info file is valid |
+| `make verify` | Build the Info file and fail on warnings |
+| `make check` | Run the tests, byte compiler, linters, format check, spell check, and link check |
 | `make clean` | Remove build artifacts |
 | `make help` | Show all available targets |
 
@@ -288,6 +290,7 @@ After installation, verify everything is working:
 
 ## Version History
 
+- **2.0.2** (2026-12-20): Readability refactor with no change in behavior; 112 tests; rewritten Info manual; LICENSE files
 - **2.0.1** (2026-12-19): Bug fixes for fold indicators, toggling, and headline detection; support for `\section[Short]{Long}`; requires Emacs 27.1
 - **2.0** (2024-12-21): Added subsection support, hierarchical folding, expanded tests
 - **1.0** (2024-12-20): Initial release with section folding

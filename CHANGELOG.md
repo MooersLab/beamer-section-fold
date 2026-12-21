@@ -5,7 +5,7 @@ All notable changes to beamer-section-fold will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## Unreleased
 
 ### Planned
 - MELPA package submission
@@ -13,7 +13,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configuration options for fold appearance
 - Integration with org-beamer
 
-## [2.0.1] - 2026-12-19
+## 2.0.2 - 2026-12-20
+
+### Changed
+- **Refactor for readability**: The three headline regexps are built by one helper, the fold type (`section` or `subsection`) selects the regexp and the fold bounds in one place, the fold indicator has its own function, and the unused title argument of the internal `beamer-section-fold--create-fold` is gone. Commands, key bindings, faces, messages, and behavior are unchanged.
+- The file headers carry the GPL notice, the maintainer address, and an SPDX identifier.
+- The Info manual was rewritten. Every topic has its own node, the commands and keys are indexed, and the manual includes the text of the GNU Free Documentation License that it already cited.
+- The `Makefile` was reorganized. `make install-user` and the new `make uninstall-user` share the rules of the system-wide targets.
+
+### Added
+- 25 new tests, for 112 in total. They cover the regexp helpers, title parsing, fold bookkeeping, toggling inside hidden text, isearch, echo-area messages, buffer-local folds, the key map, and the list of commands.
+- `make compile`, `make lint`, `make format`, `make format-check`, `make spell`, `make linkcheck`, and `make check`, with helper scripts in `scripts/`.
+- `LICENSE` (GPL-3.0-or-later) for the code and `images/LICENSE` (CC BY 4.0) for the screenshots and animations.
+- `images/navigate.gif` and `images/subsections.gif`.
+- A "Related packages" section in the README with links to other MooersLab packages for LaTeX in Emacs.
+
+### Fixed
+- Removed the MELPA badge from the README. The package is not on MELPA yet, so the badge was a broken link.
+- Removed the version-comparison links at the end of this file. They pointed at release tags that do not exist in the repository.
+
+## 2.0.1 - 2026-12-19
 
 ### Added
 - **Optional short titles**: Headlines of the form `\section[Short]{Long}` and `\subsection[Short]{Long}` are now recognized for folding, toggling, and navigation. Messages show the long title.
@@ -40,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added screenshots and animations to the README, in the `images` folder.
 - The contact address is now blaine-mooers@ou.edu.
 
-## [2.0.0] - 2024-12-21
+## 2.0.0 - 2024-12-21
 
 ### Added
 - **Subsection folding support**: Independent folding of `\subsection{}` content
@@ -97,7 +116,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New usage scenarios for working with subsections
 - Updated troubleshooting section
 
-## [1.0.0] - 2024-12-20
+## 1.0.0 - 2024-12-20
 
 ### Added
 - Initial release of beamer-section-fold
@@ -207,8 +226,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for information about contributing to thi
 - Report bugs: https://github.com/MooersLab/beamer-section-fold/issues
 - Ask questions: Open an issue with the `question` label
 - Email: blaine-mooers@ou.edu
-
-[Unreleased]: https://github.com/MooersLab/beamer-section-fold/compare/v2.0.1...HEAD
-[2.0.1]: https://github.com/MooersLab/beamer-section-fold/compare/v2.0.0...v2.0.1
-[2.0.0]: https://github.com/MooersLab/beamer-section-fold/compare/v1.0.0...v2.0.0
-[1.0.0]: https://github.com/MooersLab/beamer-section-fold/releases/tag/v1.0.0

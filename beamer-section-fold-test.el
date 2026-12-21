@@ -1,11 +1,33 @@
 ;;; beamer-section-fold-test.el --- Tests for beamer-section-fold -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2024 Blaine Mooers
+;; Copyright (C) 2024-2026 Blaine Mooers
+
+;; Author: Blaine Mooers <blaine-mooers@ou.edu>
+;; URL: https://github.com/MooersLab/beamer-section-fold
+;; SPDX-License-Identifier: GPL-3.0-or-later
+
+;; This file is not part of GNU Emacs.
+
+;; This program is free software: you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 ;;; Commentary:
 
 ;; Unit and integration tests for beamer-section-fold.el using ERT.
-;; Updated to test section and subsection folding functionality.
+;; The tests cover section folding, subsection folding, hierarchical
+;; folding, navigation, isearch, messages, and the public interface.
+;;
+;; Run them with "make test" or with M-x beamer-section-fold-test-run-all.
 
 ;;; Code:
 
@@ -288,14 +310,14 @@ Checks both at point and just after the section line."
   "Test creating a basic fold overlay."
   (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
     (let ((overlay-count-before (beamer-section-fold-test--count-overlays)))
-      (beamer-section-fold--create-fold 100 200 "Test")
+      (beamer-section-fold--create-fold 100 200 'section)
       (should (> (beamer-section-fold-test--count-overlays) overlay-count-before)))))
 
 (ert-deftest beamer-section-fold-test-create-fold-subsection ()
   "Test creating a subsection fold overlay."
   (beamer-section-fold-test-with-buffer beamer-section-fold-test--hierarchical-buffer
     (let ((overlay-count-before (beamer-section-fold-test--count-overlays)))
-      (beamer-section-fold--create-fold 100 200 "Test" t)
+      (beamer-section-fold--create-fold 100 200 'subsection)
       (should (> (beamer-section-fold-test--count-overlays) overlay-count-before))
       ;; Verify it is marked as subsection type
       (let ((found-subsection-overlay nil))
@@ -309,7 +331,7 @@ Checks both at point and just after the section line."
 This supports empty sections where the next section immediately follows."
   (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
     (let ((overlay-count-before (beamer-section-fold-test--count-overlays)))
-      (beamer-section-fold--create-fold 100 100 "Test")
+      (beamer-section-fold--create-fold 100 100 'section)
       ;; Should create exactly 1 overlay (marker only, no content)
       (should (= (beamer-section-fold-test--count-overlays) (1+ overlay-count-before))))))
 
@@ -317,7 +339,7 @@ This supports empty sections where the next section immediately follows."
   "Test that creating fold with end < start does not create overlay."
   (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
     (let ((overlay-count-before (beamer-section-fold-test--count-overlays)))
-      (beamer-section-fold--create-fold 200 100 "Test")
+      (beamer-section-fold--create-fold 200 100 'section)
       (should (= (beamer-section-fold-test--count-overlays) overlay-count-before)))))
 
 ;;; Unit Tests - Folding Single Section
@@ -1312,10 +1334,304 @@ Results text
     (should (= (beamer-section-fold-test--count-invisible-overlays) 2))
     (should (= (length (beamer-section-fold-test--live-markers)) 2))))
 
+;;; Unit Tests - Headline Regexps
+
+(ert-deftest beamer-section-fold-test-headline-regexp-builder ()
+  "Test that the regexp builder anchors, escapes, and opens the title."
+  (let ((regexp (beamer-section-fold--headline-regexp "section")))
+    (should (string-match-p regexp "\\section{A}"))
+    (should (string-match-p regexp "  \t\\section[S]{A}"))
+    (should-not (string-match-p regexp "\\subsection{A}"))
+    (should-not (string-match-p regexp "text \\section{A}"))
+    (should-not (string-match-p regexp "section{A}"))))
+
+(ert-deftest beamer-section-fold-test-regexp-for-fold-type ()
+  "Test that each fold type maps to its own headline regexp."
+  (should (eq (beamer-section-fold--regexp-for 'section)
+              beamer-section-fold--section-regexp))
+  (should (eq (beamer-section-fold--regexp-for 'subsection)
+              beamer-section-fold--subsection-regexp)))
+
+(ert-deftest beamer-section-fold-test-any-headline-regexp ()
+  "Test that the combined regexp matches both kinds and nothing deeper."
+  (let ((regexp beamer-section-fold--any-headline-regexp))
+    (should (string-match-p regexp "\\section{A}"))
+    (should (string-match-p regexp "\\subsection{A}"))
+    (should-not (string-match-p regexp "\\subsubsection{A}"))
+    (should-not (string-match-p regexp "\\sectionmark{A}"))))
+
+(ert-deftest beamer-section-fold-test-commented-headline-is-ignored ()
+  "Test that a commented-out headline is not folded."
+  (beamer-section-fold-test-with-buffer
+      "% \\section{Old}\nold text\n\\section{New}\nnew text\n"
+    (beamer-section-fold-all)
+    (should (= (length (beamer-section-fold-test--live-markers)) 1))
+    (should-not (beamer-section-fold-test--hidden-p "old text"))
+    (should (beamer-section-fold-test--hidden-p "new text"))))
+
+;;; Unit Tests - Headline Kind, Title, and Line
+
+(ert-deftest beamer-section-fold-test-headline-kind ()
+  "Test the kind reported for section, subsection, and body lines."
+  (beamer-section-fold-test-with-buffer
+      beamer-section-fold-test--hierarchical-buffer
+    (beamer-section-fold-test--goto-section "Introduction")
+    (should (eq (beamer-section-fold--is-section-or-subsection-p) 'section))
+    (search-forward "\\subsection{Background}")
+    (should (eq (beamer-section-fold--is-section-or-subsection-p)
+                'subsection))
+    (forward-line 1)
+    (should-not (beamer-section-fold--is-section-or-subsection-p))))
+
+(ert-deftest beamer-section-fold-test-headline-kind-keeps-point ()
+  "Test that asking for the headline kind does not move point."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
+    (beamer-section-fold-test--goto-section "Methods")
+    (end-of-line)
+    (let ((before (point)))
+      (beamer-section-fold--is-section-or-subsection-p)
+      (should (= (point) before)))))
+
+(ert-deftest beamer-section-fold-test-title-from ()
+  "Test title extraction for plain, escaped, and unclosed titles."
+  (with-temp-buffer
+    (insert "\\section{Plain}\n"
+            "\\section{50\\% \\{done\\}}\n"
+            "\\section{No closing brace\n")
+    (goto-char (point-min))
+    (dolist (expected '("Plain" "50\\% \\{done\\}" nil))
+      (should (looking-at beamer-section-fold--section-regexp))
+      (should (equal (beamer-section-fold--title-from (match-end 0))
+                     expected))
+      (forward-line 1))))
+
+(ert-deftest beamer-section-fold-test-unclosed-title-is-not-folded ()
+  "Test that a headline with no closing brace on its line is left alone."
+  (beamer-section-fold-test-with-buffer "\\section{Broken\ntext\n"
+    (should-not (beamer-section-fold--find-section-bounds))
+    (beamer-section-fold-all)
+    (should-not beamer-section-fold-overlays)))
+
+(ert-deftest beamer-section-fold-test-headline-line-before ()
+  "Test that the headline line is the line before the fold start."
+  (with-temp-buffer
+    (insert "\\section{One}\nbody\n")
+    (goto-char (point-min))
+    (let ((line-end (line-end-position)))
+      (forward-line 1)
+      (should (equal (beamer-section-fold--headline-line-before (point))
+                     (cons (point-min) line-end))))))
+
+;;; Unit Tests - Fold Bookkeeping
+
+(ert-deftest beamer-section-fold-test-fold-ids-are-unique ()
+  "Test that every fold gets its own ID and its overlays share it."
+  (beamer-section-fold-test-with-buffer
+      beamer-section-fold-test--hierarchical-buffer
+    (beamer-section-fold-all)
+    (beamer-section-fold-subsection-fold-all)
+    (let ((marker-ids (mapcar (lambda (ov) (overlay-get ov 'beamer-fold-id))
+                              (beamer-section-fold-test--live-markers))))
+      (should (= (length marker-ids)
+                 (length (delete-dups (copy-sequence marker-ids)))))
+      (dolist (ov beamer-section-fold-overlays)
+        (should (memq (overlay-get ov 'beamer-fold-id) marker-ids))))))
+
+(ert-deftest beamer-section-fold-test-marker-and-content-are-linked ()
+  "Test that the two overlays of a fold point at each other."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-2
+    (beamer-section-fold-test--goto-section "Only Section")
+    (let* ((content-ov (progn (beamer-section-fold-section-at-point)
+                              (car (overlays-at (line-beginning-position 2)))))
+           (marker-ov (overlay-get content-ov 'beamer-marker-overlay)))
+      (should (overlay-get marker-ov 'beamer-section-fold-marker))
+      (should (eq (overlay-get marker-ov 'beamer-content-overlay) content-ov))
+      (should (eq (overlay-get marker-ov 'beamer-fold-id)
+                  (overlay-get content-ov 'beamer-fold-id))))))
+
+(ert-deftest beamer-section-fold-test-clear-all-resets-id-counter ()
+  "Test that unfolding everything restarts the fold ID counter."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
+    (beamer-section-fold-all)
+    (should (> beamer-section-fold--id-counter 0))
+    (beamer-section-fold-unfold-all)
+    (should (= beamer-section-fold--id-counter 0))
+    (should-not beamer-section-fold-overlays)))
+
+(ert-deftest beamer-section-fold-test-indicator-faces ()
+  "Test that each indicator carries the face of its fold type."
+  (should (eq (get-text-property 1 'face
+                                 (beamer-section-fold--indicator 'section))
+              'beamer-section-fold-face))
+  (should (eq (get-text-property 1 'face
+                                 (beamer-section-fold--indicator 'subsection))
+              'beamer-subsection-fold-face)))
+
+(ert-deftest beamer-section-fold-test-folds-are-buffer-local ()
+  "Test that folding one buffer leaves another buffer alone."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
+    (let ((first (current-buffer)))
+      (beamer-section-fold-all)
+      (beamer-section-fold-test-with-buffer
+          beamer-section-fold-test--sample-buffer-2
+        (should-not beamer-section-fold-overlays)
+        (beamer-section-fold-all)
+        (beamer-section-fold-unfold-all))
+      (with-current-buffer first
+        (should (= (length (beamer-section-fold-test--live-markers)) 3))))))
+
+(ert-deftest beamer-section-fold-test-folding-does-not-change-text ()
+  "Test that folding and unfolding never modify the buffer text."
+  (beamer-section-fold-test-with-buffer
+      beamer-section-fold-test--hierarchical-buffer
+    (set-buffer-modified-p nil)
+    (beamer-section-fold-all)
+    (beamer-section-fold-subsection-fold-all)
+    (beamer-section-fold-toggle-at-point)
+    (beamer-section-fold-unfold-all)
+    (should-not (buffer-modified-p))
+    (should (string= (buffer-string)
+                     beamer-section-fold-test--hierarchical-buffer))))
+
+;;; Unit Tests - Isearch
+
+(ert-deftest beamer-section-fold-test-isearch-temporary-open ()
+  "Test that isearch can reveal and hide a fold without removing it."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-2
+    (beamer-section-fold-all)
+    (let* ((content-ov (car (cl-remove-if-not
+                             (lambda (ov) (overlay-get ov 'beamer-section-fold))
+                             beamer-section-fold-overlays)))
+           (reveal (overlay-get content-ov 'isearch-open-invisible-temporary)))
+      (funcall reveal content-ov nil)
+      (should-not (overlay-get content-ov 'invisible))
+      (funcall reveal content-ov t)
+      (should (eq (overlay-get content-ov 'invisible) 'beamer-section-fold))
+      (should (overlay-buffer content-ov)))))
+
+;;; Unit Tests - Toggle Inside Hidden Text
+
+(ert-deftest beamer-section-fold-test-toggle-inside-hidden-text-unfolds ()
+  "Test that a toggle with point in hidden text removes that fold only."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
+    (beamer-section-fold-all)
+    (goto-char (point-min))
+    (search-forward "More content")
+    (should (beamer-section-fold-test--hidden-p "More content"))
+    (beamer-section-fold-toggle-at-point)
+    (should-not (beamer-section-fold-test--hidden-p "More content"))
+    (should (beamer-section-fold-test--hidden-p "Content here"))
+    (should (= (length (beamer-section-fold-test--live-markers)) 2))))
+
+;;; Unit Tests - Messages
+
+(defmacro beamer-section-fold-test--last-message (&rest body)
+  "Run BODY and return the last text passed to `message'."
+  (declare (indent 0))
+  `(let ((last nil))
+     (cl-letf (((symbol-function 'message)
+                (lambda (format-string &rest args)
+                  (setq last (apply #'format format-string args)))))
+       ,@body)
+     last))
+
+(ert-deftest beamer-section-fold-test-fold-all-message-counts ()
+  "Test the count and the plural in the fold-all messages."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
+    (should (string= (beamer-section-fold-test--last-message
+                       (beamer-section-fold-all))
+                     "Folded 3 sections")))
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-2
+    (should (string= (beamer-section-fold-test--last-message
+                       (beamer-section-fold-all))
+                     "Folded 1 section"))
+    (should (string= (beamer-section-fold-test--last-message
+                       (beamer-section-fold-subsection-fold-all))
+                     "Folded 0 subsections"))))
+
+(ert-deftest beamer-section-fold-test-navigation-messages ()
+  "Test the message shown when there is no headline to move to."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--empty-buffer
+    (should (string= (beamer-section-fold-test--last-message
+                       (beamer-section-fold-next-section))
+                     "No next section found"))
+    (should (string= (beamer-section-fold-test--last-message
+                       (beamer-section-fold-previous-subsection))
+                     "No previous subsection found"))))
+
+(ert-deftest beamer-section-fold-test-toggle-messages ()
+  "Test the messages shown when a toggle folds and then unfolds."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
+    (beamer-section-fold-test--goto-section "Methods")
+    (should (string= (beamer-section-fold-test--last-message
+                       (beamer-section-fold-toggle-at-point))
+                     "Folded section: Methods"))
+    (should (string= (beamer-section-fold-test--last-message
+                       (beamer-section-fold-toggle-at-point))
+                     "Section unfolded"))))
+
+;;; Unit Tests - Public Interface
+
+(ert-deftest beamer-section-fold-test-commands-are-interactive ()
+  "Test that every documented command exists and is interactive."
+  (dolist (command '(beamer-section-fold-mode
+                     beamer-section-fold-all
+                     beamer-section-fold-unfold-all
+                     beamer-section-fold-section-at-point
+                     beamer-section-fold-toggle-at-point
+                     beamer-section-fold-next-section
+                     beamer-section-fold-previous-section
+                     beamer-section-fold-subsection-at-point
+                     beamer-section-fold-subsection-fold-all
+                     beamer-section-fold-subsection-unfold-all
+                     beamer-section-fold-next-subsection
+                     beamer-section-fold-previous-subsection))
+    (should (commandp command))))
+
+(ert-deftest beamer-section-fold-test-keymap-bindings ()
+  "Test that every documented key is bound to its command."
+  (pcase-dolist (`(,key . ,command)
+                 '(("C-c s f" . beamer-section-fold-all)
+                   ("C-c s u" . beamer-section-fold-unfold-all)
+                   ("C-c s t" . beamer-section-fold-toggle-at-point)
+                   ("C-c s n" . beamer-section-fold-next-section)
+                   ("C-c s p" . beamer-section-fold-previous-section)
+                   ("C-c s s f" . beamer-section-fold-subsection-fold-all)
+                   ("C-c s s u" . beamer-section-fold-subsection-unfold-all)
+                   ("C-c s s t" . beamer-section-fold-toggle-at-point)
+                   ("C-c s s n" . beamer-section-fold-next-subsection)
+                   ("C-c s s p" . beamer-section-fold-previous-subsection)))
+    (should (eq (lookup-key beamer-section-fold-mode-map (kbd key))
+                command))))
+
+(ert-deftest beamer-section-fold-test-mode-off-removes-invisibility-spec ()
+  "Test that turning the mode off removes its invisibility spec."
+  (beamer-section-fold-test-with-buffer beamer-section-fold-test--sample-buffer-1
+    (should (invisible-p 'beamer-section-fold))
+    (beamer-section-fold-mode -1)
+    (should-not (and (listp buffer-invisibility-spec)
+                     (memq 'beamer-section-fold buffer-invisibility-spec)))))
+
+(ert-deftest beamer-section-fold-test-setup-ignores-other-modes ()
+  "Test that setup does nothing outside LaTeX buffers."
+  (with-temp-buffer
+    (text-mode)
+    (insert "\\documentclass{beamer}\n\\section{One}\n")
+    (beamer-section-fold-setup)
+    (should-not beamer-section-fold-mode)))
+
+(ert-deftest beamer-section-fold-test-setup-accepts-class-options ()
+  "Test that setup detects beamer when the class has options."
+  (with-temp-buffer
+    (latex-mode)
+    (insert "\\documentclass[aspectratio=169,12pt]{beamer}\n")
+    (beamer-section-fold-setup)
+    (should beamer-section-fold-mode)))
+
 ;;; Test Runner
 
 (defun beamer-section-fold-test-run-all ()
-  "Run all beamer-section-fold tests."
+  "Run every test of beamer-section-fold."
   (interactive)
   (ert-run-tests-interactively "^beamer-section-fold-test-"))
 

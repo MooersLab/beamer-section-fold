@@ -1,0 +1,3 @@
+[codespell]
+skip = .git,*.elc,*.info,*.gif,*.png,LICENSE,fdl-1.3.texi
+ignore-words-list = nd

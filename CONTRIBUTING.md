@@ -41,7 +41,7 @@ Before creating bug reports, please check existing issues. When you create a bug
 **Emacs Version**: [e.g., 28.2]
 **Operating System**: [e.g., Ubuntu 22.04, macOS 13.0]
 **LaTeX Mode**: [latex-mode or LaTeX-mode (AUCTeX)]
-**Package Version**: [1.0, 2.0, or 2.0.1]
+**Package Version**: [1.0, 2.0, 2.0.1, or 2.0.2]
 
 **Description**:
 A clear description of the bug.
@@ -144,7 +144,7 @@ Follow the [Emacs Lisp Style Guide](https://www.gnu.org/software/emacs/manual/ht
    ;; Copyright (C) 2024 Author Name
    
    ;; Author: Your Name <your.email@example.com>
-   ;; Version: 2.0.1
+   ;; Version: 2.0.2
    ;; Package-Requires: ((emacs "27.1"))
    ;; Keywords: tex, convenience
    ;; URL: https://github.com/MooersLab/beamer-section-fold
@@ -292,6 +292,10 @@ All new features must include tests. We use ERT (Emacs Lisp Regression Testing).
 # Run all tests
 make test
 
+# Run the tests and every other check (byte compiler, checkdoc,
+# formatting, spelling, links, and the Info manual)
+make check
+
 # Or manually
 emacs -batch -l ert \
       -l beamer-section-fold.el \
@@ -301,7 +305,7 @@ emacs -batch -l ert \
 
 ### Test Coverage
 
-The current test suite covers 60+ tests. Aim for comprehensive coverage:
+The current test suite has 112 tests. Aim for comprehensive coverage:
 
 - ✅ All public functions tested
 - ✅ Section-specific operations
@@ -474,7 +478,7 @@ When preparing for MELPA submission, ensure:
 ;; Copyright (C) 2024 Blaine Mooers
 
 ;; Author: Blaine Mooers <blaine-mooers@ou.edu>
-;; Version: 2.0.1
+;; Version: 2.0.2
 ;; Package-Requires: ((emacs "27.1"))
 ;; Keywords: tex, convenience
 ;; URL: https://github.com/MooersLab/beamer-section-fold
@@ -491,7 +495,7 @@ When preparing for MELPA submission, ensure:
 - [ ] Docstrings for all public functions
 - [ ] `package-lint` passes
 - [ ] `checkdoc` passes
-- [ ] Tests included (60+ tests)
+- [ ] Tests included (112 tests)
 - [ ] README.md present
 - [ ] GPL-compatible license
 

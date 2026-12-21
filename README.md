@@ -1,7 +1,8 @@
 # Beamer Section Fold
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![MELPA](https://melpa.org/packages/beamer-section-fold-badge.svg)](https://melpa.org/#/beamer-section-fold)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Images: CC BY 4.0](https://img.shields.io/badge/Images-CC%20BY%204.0-lightgrey.svg)](images/LICENSE)
+[![Emacs 27.1+](https://img.shields.io/badge/Emacs-27.1%2B-purple.svg)](https://www.gnu.org/software/emacs/)
 
 An Emacs minor mode for folding beamer presentations by section and subsection, making it easier to navigate and edit large LaTeX beamer documents. 
 You may also be interested in navigating your beamer slide show using a pulldown menu for your slideshow generated with the [latex-index-pulldown](https://github.com/MooersLab/latex-index-pulldown-el) package.
@@ -36,7 +37,9 @@ You may also be interested in navigating your beamer slide show using a pulldown
 - [Testing](#testing)
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
+- [Related packages](#related-packages)
 - [License](#license)
+- [Update history](#update-history)
 
 ## Demo
 
@@ -176,6 +179,8 @@ Even more content...
 
 ### Method 4: From MELPA (when available)
 
+The package is not on MELPA yet. The following form will work once it is.
+
 ```elisp
 (use-package beamer-section-fold
   :ensure t
@@ -281,6 +286,10 @@ You should now see only the section headlines with `[...]` indicators.
 - Press `C-c s n` to move to the next section
 - Press `C-c s p` to move to the previous section
 
+![Animation of moving between folded section headlines and then between subsection headlines](images/navigate.gif)
+
+*Moving between section headlines with `C-c s n` and `C-c s p`, then between subsection headlines with `C-c s s n` and `C-c s s p`.*
+
 #### Step 5: Toggle a Single Section
 
 Move your cursor to a section headline (for example, "Methods") and press `C-c s t`.
@@ -305,6 +314,10 @@ Toggle also works when the cursor is in body text. It then acts on the section o
 ![The sample presentation with every subsection folded and marked with the subsection indicator](images/foldedSubsections.png)
 
 *After `C-c s s f`. Each subsection collapses to its headline, followed by the `[...subsection]` indicator, and the section text stays visible.*
+
+![Animation of folding all subsections, toggling one of them, and folding a whole section over them](images/subsections.gif)
+
+*Folding all subsections, opening and closing one of them with the toggle key, and laying a section fold over folded subsections.*
 
 ### Tutorial: Hierarchical Folding Workflow
 
@@ -427,78 +440,74 @@ To enable for all LaTeX files (not just beamer):
 
 ## Documentation
 
-### Installing the INFO Manual
+The package comes with a manual for the Emacs Info system. The Texinfo source is `beamer-section-fold.texi`, and the built manual is `beamer-section-fold.info`. The manual covers installation, every command, hierarchical folding, the rules for headlines, searching, customization, troubleshooting, and development. It has a concept index, a command and variable index, and a key index.
 
-The package includes comprehensive documentation in GNU Info format.
+### Installing the Info manual
 
-#### Method 1: System-Wide Installation (requires sudo)
+Emacs lists a manual in its Info browser when the Info file sits in a directory on `Info-directory-list` and the `dir` file of that directory has an entry for it. Think of the `dir` file as the front desk of that directory. It lists the manuals that live there.
 
-```bash
-cd /path/to/beamer-section-fold
-make info
-sudo make install
-```
-
-Access the manual in Emacs:
-```
-C-h i m Beamer Section Fold RET
-```
-
-#### Method 2: User Installation (recommended)
+#### Method 1: User installation (recommended)
 
 ```bash
 cd /path/to/beamer-section-fold
-make info
 make install-user
 ```
 
-Add to your Emacs configuration:
+This copies the manual to `~/.local/share/info` and runs `install-info`, which adds the entry to `~/.local/share/info/dir` and leaves the entries of your other manuals alone.
+
+Add the directory to your Emacs configuration:
+
 ```elisp
-(add-to-list 'Info-directory-list 
-             (expand-file-name "~/.local/share/info"))
+(with-eval-after-load 'info
+  (add-to-list 'Info-directory-list
+               (expand-file-name "~/.local/share/info")))
 ```
 
-Restart Emacs and access the manual:
-```
-C-h i m Beamer Section Fold RET
-```
+Run `make uninstall-user` to remove the manual and its entry.
 
-#### Method 3: Temporary Access
-
-Build the Info file and open it directly:
+#### Method 2: System-wide installation (requires sudo)
 
 ```bash
 cd /path/to/beamer-section-fold
-make info
+sudo make install
 ```
 
+#### Method 3: Without installing
+
 In Emacs:
+
 ```
 C-u C-h i /path/to/beamer-section-fold/beamer-section-fold.info RET
 ```
 
-### Viewing Documentation
+### Reading the manual
 
-Once installed, access the manual with:
+- `C-h i m Beamer Section Fold RET` opens the manual
+- `M-: (info "(beamer-section-fold)") RET` does the same from Lisp
 
-- `C-h i` then select "Beamer Section Fold"
-- Or directly: `C-h i m Beamer Section Fold RET`
+Inside the manual:
 
-Navigate the manual:
 - `SPC` - Next page
 - `DEL` - Previous page
 - `n` - Next node
 - `p` - Previous node
 - `u` - Up to parent node
-- `q` - Quit Info
+- `i` - Look up a command, key, or topic in the indices
 - `s` - Search
-- `i` - Index lookup
+- `q` - Quit Info
+
+### Rebuilding the manual
+
+```bash
+make info     # build beamer-section-fold.info from the Texinfo source
+make verify   # build and fail on any Texinfo warning
+```
 
 ## Testing
 
 ### Running the Test Suite
 
-The package includes a comprehensive test suite with over 85 tests.
+The package includes a test suite with 112 ERT tests.
 
 #### Interactive Testing
 
@@ -526,8 +535,7 @@ make test
 
 Or manually:
 ```bash
-emacs -batch -l ert \
-      -l beamer-section-fold.el \
+emacs -Q --batch -L . \
       -l beamer-section-fold-test.el \
       -f ert-run-tests-batch-and-exit
 ```
@@ -559,6 +567,25 @@ The test suite covers:
 - ✅ Edge cases (empty sections, special characters, etc.)
 - ✅ Integration scenarios
 - ✅ Performance with large documents
+- ✅ Headline recognition, short titles, and commented-out headlines
+- ✅ Incremental search
+- ✅ Echo-area messages
+- ✅ The public interface (commands and key bindings)
+
+### Quality Checks
+
+The `Makefile` gathers the checks that a change should pass.
+
+| Command | What it does |
+|:--------|:-------------|
+| `make test` | Runs the ERT test suite |
+| `make compile` | Byte-compiles both Lisp files with warnings as errors. Emacs Lisp has no separate type checker, and the byte compiler is the nearest thing |
+| `make lint` | Runs `checkdoc`, and `package-lint` and `relint` when they are installed |
+| `make format-check` | Checks indentation and trailing white space (`make format` fixes them) |
+| `make spell` | Checks spelling with `codespell` |
+| `make linkcheck` | Checks the local and web links in the documentation |
+| `make verify` | Builds the Info manual and fails on any Texinfo warning |
+| `make check` | Runs all of the above |
 
 ### Continuous Integration
 
@@ -572,11 +599,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - uses: purcell/setup-emacs@master
         with:
-          version: 28.2
-      - run: make test
+          version: 29.4
+      - run: make compile test
 ```
 
 ## Troubleshooting
@@ -627,8 +654,8 @@ jobs:
 **Problem**: `C-c s t` does not work on section or subsection headlines.
 
 **Solutions**:
-1. Ensure you have the latest version (2.0.1) of the package
-2. The fixes for toggling are included in version 2.0.1
+1. Ensure you have the latest version (2.0.2) of the package
+2. The fixes for toggling are included in version 2.0.1 and later
 3. Try positioning cursor at different points on the section/subsection line
 
 ### Subsections Not Folding Independently
@@ -692,8 +719,8 @@ cd beamer-section-fold
 # Build documentation
 make info
 
-# Run tests
-make test
+# Run the tests and all other checks
+make check
 
 # Install locally for testing
 make install-user
@@ -707,6 +734,21 @@ make install-user
 - Use `lexical-binding: t`
 - Keep lines under 80 characters when practical
 - Use helper functions to avoid code duplication
+
+## Related packages
+
+These Emacs Lisp packages from [MooersLab](https://github.com/MooersLab) also make it easier to edit LaTeX in Emacs.
+
+| Package | What it does |
+|:--------|:-------------|
+| [latex-fold-subsection-el](https://github.com/MooersLab/latex-fold-subsection-el) | Folds any LaTeX file to a chosen section depth, like a table of contents |
+| [latex-index-pulldown-el](https://github.com/MooersLab/latex-index-pulldown-el) | Adds a table-of-contents pulldown menu for LaTeX documents |
+| [latex-speed-commands-el](https://github.com/MooersLab/latex-speed-commands-el) | Brings the single-key speed commands of Org mode to LaTeX sectioning lines |
+| [latex-structure](https://github.com/MooersLab/latex-structure) | Org-style structure editing for LaTeX buffers |
+| [latex-tempo](https://github.com/MooersLab/latex-tempo) | Org-tempo style `<key TAB` templates for LaTeX buffers |
+| [latex-babel-el](https://github.com/MooersLab/latex-babel-el) | Polyglot literate programming in LaTeX |
+| [restore-latex-backslashes-el](https://github.com/MooersLab/restore-latex-backslashes-el) | Puts back the backslashes that other programs strip out of LaTeX source |
+| [snippet-latex-mode](https://github.com/MooersLab/snippet-latex-mode) | Yasnippet snippets for `latex-mode` |
 
 ## Similar Projects
 
@@ -729,6 +771,12 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+| What | License | File |
+|:-----|:--------|:-----|
+| Source code | GNU General Public License, version 3 or later | [LICENSE](LICENSE) |
+| Screenshots and animated GIFs | Creative Commons Attribution 4.0 International (CC BY 4.0) | [images/LICENSE](images/LICENSE) |
+| Info manual | GNU Free Documentation License, version 1.3 or later | [doc/fdl-1.3.texi](doc/fdl-1.3.texi) |
+
 ## Contact
 
 - **Author**: Blaine Mooers
@@ -740,6 +788,14 @@ You should have received a copy of the GNU General Public License along with thi
 
 | Version | Date | Type | Change |
 |:--------|:-----|:-----|:-------|
+| 2.0.2 | 2026-12-20 | Changed | Code refactored for readability and maintainability, with no change in behavior |
+| 2.0.2 | 2026-12-20 | Enhanced | Test suite expanded to 112 tests |
+| 2.0.2 | 2026-12-20 | Enhanced | Info manual rewritten with a node for every topic, three indices, and the text of its license |
+| 2.0.2 | 2026-12-20 | New | `make` targets for linting, formatting, spell checking, link checking, and `make check` to run them all |
+| 2.0.2 | 2026-12-20 | New | `LICENSE` file (GPL-3.0-or-later) for the code and `images/LICENSE` (CC BY 4.0) for the images |
+| 2.0.2 | 2026-12-20 | New | Animated GIFs of navigation and of subsection folding |
+| 2.0.2 | 2026-12-20 | New | Related packages section in the README |
+| 2.0.2 | 2026-12-20 | Fixed | Removed the MELPA badge, which was a broken link because the package is not on MELPA yet |
 | 2.0.1 | 2026-12-19 | Fixed | Fold indicators `[...]` and `[...subsection]` now appear at the end of folded headlines |
 | 2.0.1 | 2026-12-19 | Fixed | Toggle acts on the section or subsection that holds point, and empty sections can be unfolded |
 | 2.0.1 | 2026-12-19 | Fixed | Blank lines before headlines, a headline on the last line, and titles with braces are handled |
